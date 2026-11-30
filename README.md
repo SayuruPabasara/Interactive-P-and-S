@@ -9,6 +9,7 @@
 [![HTML5 Canvas](https://img.shields.io/badge/HTML5-Canvas-E34F26?style=for-the-badge&logo=html5&logoColor=white)](#architecture--tech-stack)
 [![JavaScript](https://img.shields.io/badge/Vanilla_JS-ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](#architecture--tech-stack)
 [![KaTeX](https://img.shields.io/badge/KaTeX-Bundled_Offline-329895?style=for-the-badge)](#architecture--tech-stack)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 *A zero-dependency, 100% offline-capable interactive web app designed for university Probability & Statistics (**IT2120**) self-study and exam prep.*
 
@@ -99,6 +100,7 @@ Interactive-P-and-S/
 │       ├── ui.js               # Sticky nav, lecture switcher, theme & KaTeX init
 │       └── katex/              # Locally bundled KaTeX JS, CSS & WOFF2 fonts
 ├── .gitignore                  # Keeps local lecture slides (data/) out of Git
+├── LICENSE                     # MIT License
 └── README.md                   # Project overview & curriculum hub
 ```
 
@@ -125,6 +127,12 @@ Found a bug, a math edge case, or want to add a new preset or worked example?
 3. Commit your changes (`git commit -m "feat(lectures): add new example preset"`)
 4. Push to the branch (`git push origin feat/new-preset`)
 5. Open a Pull Request
+
+---
+
+## 📝 License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for full details.
 
 ---
 
