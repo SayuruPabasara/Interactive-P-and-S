@@ -1,0 +1,10 @@
+# Keep university lecture slides local-only
+data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
