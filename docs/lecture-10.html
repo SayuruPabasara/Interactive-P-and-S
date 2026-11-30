@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 10: Regression Analysis (Part 1: SLR) — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 10 · Correlation &amp; Simple Linear Regression</div>
+    <h1>Regression Analysis (Part 1)</h1>
+    <p>Click to add points, drag any point to test outlier leverage, visualize squared residuals (SSE), and watch Pearson $r$, $R^2$, and the full ANOVA table update in real time.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>SLR, Correlation &amp; ANOVA Formulas</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Fitted SLR Model</div>
+          <div class="fc-math">$\hat{y} = \hat{\alpha} + \hat{\beta}x,\quad R^2 = \dfrac{\text{SSR}}{\text{SST}} = r^2$</div>
+          <div class="fc-note">Neither correlation nor regression implies causation!</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">ANOVA Decomposition</div>
+          <div class="fc-math">$\text{SST} = \text{SSR} + \text{SSE},\quad F = \dfrac{\text{SSR}/1}{\text{SSE}/(n-2)}$</div>
+          <div class="fc-note">Tests $H_0: \beta = 0$ (whether the linear regression model is significant).</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Correlation Test ($H_0: \rho = 0$)</div>
+          <div class="fc-math">$T = r\sqrt{\dfrac{n-2}{1-r^2}} \sim t_{n-2}$</div>
+          <div class="fc-note">In simple linear regression, $T^2 = F$ and both share the exact same $p$-value.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Draggable Scatter & OLS -->
+    <section class="card full">
+      <h2><span class="num">1</span>Interactive Scatter Plot, OLS Line &amp; Residual Visualizer</h2>
+      <p class="hint"><strong>Click</strong> empty space to add a data point, or <strong>drag</strong> any dot to move it. Toggle residual lines to see what Ordinary Least Squares minimizes ($\sum e_i^2$).</p>
+      <div class="presets">
+        <span class="presets-label">Presets:</span>
+        <button class="preset-btn active" id="rgBP">Age vs. Blood Pressure (10 Females, Slide)</button>
+        <button class="preset-btn" id="rgOut">Outlier Leverage Demo</button>
+        <button class="preset-btn" id="rgQuad">Non-Linear Curve (r ≈ 0!)</button>
+      </div>
+      <div class="controls">
+        <label><input id="showRes" type="checkbox" checked> Show Residuals ($y_i - \hat{y}_i$)</label>
+        <button class="btn" id="rgUndo">Remove Last Point</button>
+        <button class="btn danger" id="rgReset">Reset Preset</button>
+      </div>
+      <canvas id="cvOLS" height="320" class="interactive"></canvas>
+      <div class="stats-grid" id="olsStats"></div>
+      <div class="readout" id="olsRead"></div>
+    </section>
+
+    <!-- Lab 2: Live ANOVA Table & Residual Diagnostic Plot -->
+    <section class="card">
+      <h2><span class="num">2</span>Live ANOVA Table (Model Significance)</h2>
+      <p class="hint">Updates live from your scatter plot above to test $H_0: \beta = 0$ vs. $H_1: \beta \ne 0$.</p>
+      <div style="overflow-x:auto;" id="anovaWrap"></div>
+      <div class="readout ind" id="anovaRead"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span>Residual Plot ($e_i$ vs. $\hat{y}_i$)</h2>
+      <p class="hint">Check MLR/SLR assumptions: residuals should scatter randomly around $0$ with constant variance (no funnel or curve).</p>
+      <canvas id="cvRes" height="240"></canvas>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      const PRESETS = {
+        bp: [
+          { x: 40, y: 118 }, { x: 45, y: 124 }, { x: 50, y: 129 }, { x: 54, y: 135 },
+          { x: 59, y: 138 }, { x: 63, y: 146 }, { x: 68, y: 149 }, { x: 73, y: 158 },
+          { x: 77, y: 162 }, { x: 82, y: 170 }
+        ],
+        out: [
+          { x: 42, y: 120 }, { x: 46, y: 124 }, { x: 50, y: 126 }, { x: 54, y: 130 },
+          { x: 58, y: 132 }, { x: 62, y: 136 }, { x: 66, y: 139 }, { x: 84, y: 108 }
+        ],
+        quad: [
+          { x: 40, y: 165 }, { x: 45, y: 148 }, { x: 50, y: 134 }, { x: 55, y: 124 },
+          { x: 60, y: 120 }, { x: 65, y: 124 }, { x: 70, y: 134 }, { x: 75, y: 148 }, { x: 80, y: 165 }
+        ]
+      };
+
+      let activeKey = "bp";
+      let pts = PRESETS.bp.map(p => ({ ...p }));
+      let dragIdx = -1;
+
+      const cv = $("cvOLS");
+      const pOLS = new Plot(cv);
+      const pRes = new Plot($("cvRes"));
+
+      const XMIN = 35, XMAX = 90, YMIN = 100, YMAX = 185;
+
+      function draw() {
+        const res = Stats.olsSimple(pts);
+        const col = pOLS.setup(XMIN, XMAX, YMIN, YMAX);
+        pOLS.axes([40, 50, 60, 70, 80, 90], [100, 120, 140, 160, 180], "x (e.g., Age)", "y (e.g., Systolic BP)", { xfmt: v => String(v), yfmt: v => String(v) });
+        pOLS.clip();
+
+        if (res) {
+          if ($("showRes").checked) {
+            res.residuals.forEach(r => {
+              pOLS.line(r.x, r.y, r.x, r.yhat, col.red + "aa", 1.8, [4, 3]);
+            });
+          }
+          pOLS.line(XMIN, res.b0 + res.b1 * XMIN, XMAX, res.b0 + res.b1 * XMAX, col.acc, 2.6);
+          pOLS.line(XMIN, res.my, XMAX, res.my, col.muted, 1.2, [5, 5]);
+        }
+
+        pts.forEach((p, idx) => {
+          pOLS.dot(p.x, p.y, idx === dragIdx ? 7.5 : 5.8, idx === dragIdx ? col.red : col.ind, true);
+        });
+        pOLS.unclip();
+
+        if (!res) return;
+
+        $("olsStats").innerHTML = `
+          <div class="stat-tile"><div class="st-l">Slope (β̂)</div><div class="st-v">${Stats.fmt(res.b1, 3)}</div><div class="st-s">Intercept α̂ = ${Stats.fmt(res.b0, 2)}</div></div>
+          <div class="stat-tile ind"><div class="st-l">Pearson r</div><div class="st-v">${Stats.fmt(res.r, 4)}</div><div class="st-s">t = ${Stats.fmt(res.tStat, 2)} (p = ${res.tPval < 0.0001 ? "<0.0001" : Stats.fmt(res.tPval, 4)})</div></div>
+          <div class="stat-tile"><div class="st-l">R²</div><div class="st-v">${(res.r2 * 100).toFixed(1)}%</div><div class="st-s">Variation explained</div></div>
+          <div class="stat-tile red"><div class="st-l">SSE</div><div class="st-v">${Stats.fmt(res.sse, 1)}</div><div class="st-s">n = ${res.n} points</div></div>
+        `;
+        const sign = res.b1 >= 0 ? "+" : "-";
+        $("olsRead").innerHTML = `<strong>Fitted Equation:</strong> $\\hat{y} = ${Stats.fmt(res.b0, 2)} ${sign} ${Stats.fmt(Math.abs(res.b1), 3)}\\,x$ · <strong>Interpretation:</strong> For each $+1$ unit increase in $x$, predicted $y$ changes by <b>${Stats.fmt(res.b1, 3)}</b> units.`;
+        renderMath($("olsRead"));
+
+        // ANOVA Table
+        $("anovaWrap").innerHTML = `
+          <table class="data-tbl">
+            <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>p-value</th></tr></thead>
+            <tbody>
+              <tr><td><b>Regression</b></td><td>1</td><td>${Stats.fmt(res.ssr, 2)}</td><td>${Stats.fmt(res.msr, 2)}</td><td><b>${Stats.fmt(res.fStat, 2)}</b></td><td><b>${res.fPval < 0.0001 ? "< 0.0001" : Stats.fmt(res.fPval, 4)}</b></td></tr>
+              <tr><td><b>Residual (Error)</b></td><td>${res.n - 2}</td><td>${Stats.fmt(res.sse, 2)}</td><td>${Stats.fmt(res.mse, 2)}</td><td>—</td><td>—</td></tr>
+              <tr><td><b>Total</b></td><td>${res.n - 1}</td><td>${Stats.fmt(res.sst, 2)}</td><td>—</td><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        `;
+        const sig = res.fPval < 0.05;
+        $("anovaRead").innerHTML = `${sig ? '<span class="badge ok">Model Significant (p < 0.05)</span>' : '<span class="badge bad">Not Significant (p ≥ 0.05)</span>'} &nbsp; $\\text{SST} = ${Stats.fmt(res.ssr, 1)} + ${Stats.fmt(res.sse, 1)} = ${Stats.fmt(res.sst, 1)}$.`;
+        renderMath($("anovaRead"));
+
+        // Residual plot
+        const maxE = Math.max(5, ...res.residuals.map(r => Math.abs(r.e))) * 1.25;
+        const yhMin = Math.min(...res.residuals.map(r => r.yhat)) - 4;
+        const yhMax = Math.max(...res.residuals.map(r => r.yhat)) + 4;
+        const col2 = pRes.setup(yhMin, yhMax, -maxE, maxE);
+        pRes.axes(plotRange(Math.ceil(yhMin / 10) * 10, yhMax, 10), plotRange(-Math.floor(maxE), Math.floor(maxE), Math.max(5, Math.round(maxE / 2))), "Fitted ŷ", "Residual e = y − ŷ");
+        pRes.clip();
+        pRes.line(yhMin, 0, yhMax, 0, col2.red, 1.6, [4, 4]);
+        res.residuals.forEach(r => pRes.dot(r.yhat, r.e, 5, col2.acc, true));
+        pRes.unclip();
+      }
+
+      // Mouse/Touch dragging & adding
+      function getCanvasPos(e) {
+        const rect = cv.getBoundingClientRect();
+        const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        return { cx, cy };
+      }
+
+      cv.addEventListener("mousedown", e => {
+        const { cx, cy } = getCanvasPos(e);
+        let found = -1;
+        pts.forEach((p, i) => {
+          const dx = pOLS.X(p.x) - cx, dy = pOLS.Y(p.y) - cy;
+          if (dx * dx + dy * dy < 144) found = i;
+        });
+        if (found >= 0) {
+          dragIdx = found;
+        } else {
+          const d = pOLS.pxToData(cx, cy);
+          if (d.x >= XMIN && d.x <= XMAX && d.y >= YMIN && d.y <= YMAX) {
+            pts.push({ x: Math.round(d.x * 10) / 10, y: Math.round(d.y * 10) / 10 });
+            dragIdx = pts.length - 1;
+            draw();
+          }
+        }
+      });
+
+      window.addEventListener("mousemove", e => {
+        if (dragIdx < 0) return;
+        const { cx, cy } = getCanvasPos(e);
+        const d = pOLS.pxToData(cx, cy);
+        pts[dragIdx].x = Math.max(XMIN + 1, Math.min(XMAX - 1, d.x));
+        pts[dragIdx].y = Math.max(YMIN + 1, Math.min(YMAX - 1, d.y));
+        draw();
+      });
+
+      window.addEventListener("mouseup", () => { if (dragIdx >= 0) { dragIdx = -1; draw(); } });
+
+      function setPreset(key, id) {
+        activeKey = key;
+        ["rgBP", "rgOut", "rgQuad"].forEach(k => $(k).classList.toggle("active", k === id));
+        pts = PRESETS[key].map(p => ({ ...p }));
+        draw();
+      }
+      $("showRes").addEventListener("change", draw);
+      $("rgUndo").addEventListener("click", () => { if (pts.length > 3) { pts.pop(); draw(); } });
+      $("rgReset").addEventListener("click", () => setPreset(activeKey, activeKey === "bp" ? "rgBP" : (activeKey === "out" ? "rgOut" : "rgQuad")));
+      $("rgBP").addEventListener("click", () => setPreset("bp", "rgBP"));
+      $("rgOut").addEventListener("click", () => setPreset("out", "rgOut"));
+      $("rgQuad").addEventListener("click", () => setPreset("quad", "rgQuad"));
+
+      draw();
+      onRedraw(draw);
+    })();
+  </script>
+</body>
+</html>
+

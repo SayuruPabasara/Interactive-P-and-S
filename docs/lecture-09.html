@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 09: Chi-Squared Tests — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 09 · Categorical &amp; Discrete Data Inference</div>
+    <h1>Chi-Squared ($\chi^2$) Tests</h1>
+    <p>Edit observed counts in contingency tables and goodness-of-fit distributions, verify expected-count rules ($E_{ij} \ge 5$), and visualize the $\chi^2_{df}$ rejection region.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Chi-Squared Formulas &amp; Expected-Count Rules</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Test Statistic</div>
+          <div class="fc-math">$\chi^2 = \sum \dfrac{(O - E)^2}{E} \sim \chi^2_{df}$</div>
+          <div class="fc-note">Reject $H_0$ if $\chi^2_{\text{cal}} > \chi^2_{df,\,\alpha}$ (always right-tailed).</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Degrees of Freedom</div>
+          <div class="fc-math">$\text{Association: } (r-1)(c-1) \quad|\quad \text{GOF: } k - p - 1$</div>
+          <div class="fc-note">Expected cell count for association: $E_{ij} = \frac{\text{Row Total} \times \text{Col Total}}{N}$.</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Validity Rules (IT2120)</div>
+          <div class="fc-math">$\text{Rule 1: all } E \ge 5 \quad|\quad \text{Rule 2: all } E > 1,\; \ge 80\% \text{ cells } \ge 5$</div>
+          <div class="fc-note">If violated, adjacent categories should be merged.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Test for Association (Editable 3x3 Contingency Table) -->
+    <section class="card full">
+      <h2><span class="num">1</span>Chi-Squared Test for Association (Editable Contingency Table)</h2>
+      <p class="hint">Edit any observed frequency $O_{ij}$ below. Expected counts $E_{ij}$, validity rules, $\chi^2_{\text{cal}}$, and the $\chi^2_{df}$ rejection region update instantly.</p>
+      <div class="presets">
+        <span class="presets-label">Presets:</span>
+        <button class="preset-btn active" id="caRel">Religion × Marital Status (n=500, α=1%)</button>
+        <button class="preset-btn" id="caIndep">Independent Counts (Fail to Reject)</button>
+      </div>
+      <div class="controls">
+        <label>$\alpha$ =
+          <select id="caAlpha">
+            <option value="0.05">0.05 (5%)</option>
+            <option value="0.01" selected>0.01 (1%)</option>
+          </select>
+        </label>
+      </div>
+      <div style="overflow-x:auto;" id="caTableWrap"></div>
+      <canvas id="cvCA" height="240" style="margin-top:12px;"></canvas>
+      <div class="readout" id="caRead"></div>
+    </section>
+
+    <!-- Lab 2: Chi-Squared Goodness of Fit -->
+    <section class="card full">
+      <h2><span class="num">2</span>Chi-Squared Goodness-of-Fit Lab</h2>
+      <p class="hint">Compare Observed ($O_i$, teal) vs. Expected ($E_i$, indigo outline) frequencies across categories. Edit any $O_i$ or switch presets from your IT2120 slides.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="gofDie">60 Die Rolls — Uniform (α=0.05)</button>
+        <button class="preset-btn" id="gofAcc">10-Yr Monthly Accidents — Poisson (1 param est.)</button>
+        <button class="preset-btn" id="gofGrd">51 Student Grades — Normal(75, 8²)</button>
+      </div>
+      <div class="controls">
+        <label>$\alpha$ =
+          <select id="gofAlpha">
+            <option value="0.05" selected>0.05 (5%)</option>
+            <option value="0.01">0.01 (1%)</option>
+          </select>
+        </label>
+        <label>Estimated params ($p$) = <input id="gofP" type="number" min="0" max="2" value="0" style="width:58px;"></label>
+      </div>
+      <div style="overflow-x:auto;" id="gofTblWrap"></div>
+      <div class="dual-canvas" style="margin-top:12px;">
+        <canvas id="cvGofBar" height="240"></canvas>
+        <canvas id="cvGofChi" height="240"></canvas>
+      </div>
+      <div class="readout ind" id="gofRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // Helper to draw chi-squared curve with critical value & calculated stat
+      function drawChiCurve(plot, df, alpha, chiCal) {
+        const crit = Stats.chi2Inv(1 - alpha, df);
+        const xmax = Math.max(crit * 1.5, chiCal * 1.15, df + 4 * Math.sqrt(2 * df));
+        const mode = Math.max(0.2, df - 2);
+        const ymax = Math.max(Stats.chi2PDF(mode, df), Stats.chi2PDF(0.5, df)) * 1.25;
+        const col = plot.setup(0, xmax, 0, Math.min(ymax, 0.8));
+        const step = Math.max(2, Math.round(xmax / 6));
+        plot.axes(plotRange(0, xmax, step), [], `χ² (df = ${df})`, "Density");
+        plot.clip();
+        const f = x => Stats.chi2PDF(x, df);
+        plot.shade(f, crit, xmax, col.red + "44");
+        plot.curve(f, 0.05, xmax, col.ink2, 2.3);
+        plot.line(crit, 0, crit, Math.min(ymax, 0.8), col.red, 1.8, [4, 4]);
+        plot.label(crit, Math.min(ymax, 0.8) * 0.88, `crit=${Stats.fmt(crit, 2)}`, { color: col.red, align: "left", dx: 5 });
+        const cx = Math.min(xmax * 0.96, chiCal);
+        plot.line(cx, 0, cx, Math.min(ymax, 0.8) * 0.78, col.ind, 2.5);
+        plot.label(cx, Math.min(ymax, 0.8) * 0.80, `χ²=${Stats.fmt(chiCal, 2)}`, { color: col.ind, align: cx > xmax * 0.7 ? "right" : "left", dx: cx > xmax * 0.7 ? -5 : 5 });
+        plot.unclip();
+        return crit;
+      }
+
+      // ---- Lab 1: Contingency Table ----
+      const ROW_LABELS = ["Group A", "Group B", "Group C"];
+      const COL_LABELS = ["Single", "Married", "Divorced"];
+      let grid = [
+        [60, 110, 30],
+        [45, 95, 10],
+        [65, 55, 30]
+      ];
+      const pCA = new Plot($("cvCA"));
+
+      function buildCATable() {
+        let html = `<table class="data-tbl"><thead><tr><th>Affiliation \\ Status</th>${COL_LABELS.map(c => `<th>${c} (O / E)</th>`).join("")}<th>Row Total</th></tr></thead><tbody>`;
+        for (let r = 0; r < 3; r++) {
+          html += `<tr><td><b>${ROW_LABELS[r]}</b></td>`;
+          for (let c = 0; c < 3; c++) {
+            html += `<td><input type="number" min="0" data-r="${r}" data-c="${c}" value="${grid[r][c]}"> <span style="color:var(--muted);font-size:12px;" id="exp_${r}_${c}"></span></td>`;
+          }
+          html += `<td id="rt_${r}"><b>0</b></td></tr>`;
+        }
+        html += `<tr><td><b>Col Total</b></td>${[0,1,2].map(c => `<td id="ct_${c}"><b>0</b></td>`).join("")}<td id="gt"><b>0</b></td></tr></tbody></table>`;
+        $("caTableWrap").innerHTML = html;
+        $("caTableWrap").querySelectorAll("input").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const r = +inp.dataset.r, c = +inp.dataset.c, v = Math.max(0, parseFloat(inp.value) || 0);
+            grid[r][c] = v;
+            drawCA();
+          });
+        });
+      }
+
+      function drawCA() {
+        const alpha = parseFloat($("caAlpha").value);
+        const rTot = grid.map(row => row.reduce((a, b) => a + b, 0));
+        const cTot = [0, 1, 2].map(c => grid[0][c] + grid[1][c] + grid[2][c]);
+        const N = rTot.reduce((a, b) => a + b, 0) || 1;
+
+        let chi = 0, ge5 = 0, gt1 = 0;
+        for (let r = 0; r < 3; r++) {
+          $(`rt_${r}`).innerHTML = `<b>${rTot[r]}</b>`;
+          for (let c = 0; c < 3; c++) {
+            const E = (rTot[r] * cTot[c]) / N;
+            $(`exp_${r}_${c}`).textContent = `/ ${E.toFixed(1)}`;
+            if (E > 0) chi += ((grid[r][c] - E) ** 2) / E;
+            if (E >= 5) ge5++;
+            if (E > 1) gt1++;
+          }
+        }
+        [0, 1, 2].forEach(c => $(`ct_${c}`).innerHTML = `<b>${cTot[c]}</b>`);
+        $("gt").innerHTML = `<b>${N}</b>`;
+
+        const df = 4;
+        const crit = drawChiCurve(pCA, df, alpha, chi);
+        const pval = 1 - Stats.chi2CDF(chi, df);
+        const rej = chi > crit;
+        const rule1 = ge5 === 9;
+        const rule2 = gt1 === 9 && ge5 / 9 >= 0.8;
+        const ruleBadge = rule1 ? '<span class="badge ok">Rule 1 Passed (all E ≥ 5)</span>'
+          : (rule2 ? '<span class="badge warn">Rule 2 Passed (≥80% E ≥ 5)</span>' : '<span class="badge bad">Expected-Count Rule Violated!</span>');
+
+        $("caRead").className = "readout " + (rej ? "bad" : "");
+        $("caRead").innerHTML = `
+          ${ruleBadge} &nbsp; $df = (3-1)(3-1) = 4$ · $\\chi^2_{\\text{cal}} = \\mathbf{${Stats.fmt(chi, 3)}}$ · $\\chi^2_{4, ${alpha}} = \\mathbf{${Stats.fmt(crit, 3)}}$ · $p\\text{-value} = \\mathbf{${pval < 0.0001 ? "< 0.0001" : Stats.fmt(pval, 4)}}$<br>
+          <strong>Conclusion:</strong> ${rej ? "Reject $H_0$ — there is significant evidence of an association between the two variables." : "Fail to reject $H_0$ — no significant evidence against independence."}
+        `;
+        renderMath($("caRead"));
+      }
+
+      $("caAlpha").addEventListener("change", drawCA);
+      $("caRel").addEventListener("click", () => {
+        $("caRel").classList.add("active"); $("caIndep").classList.remove("active");
+        grid = [[60, 110, 30], [45, 95, 10], [65, 55, 30]];
+        $("caAlpha").value = "0.01"; buildCATable(); drawCA();
+      });
+      $("caIndep").addEventListener("click", () => {
+        $("caIndep").classList.add("active"); $("caRel").classList.remove("active");
+        grid = [[68, 104, 28], [51, 78, 21], [51, 78, 21]];
+        $("caAlpha").value = "0.05"; buildCATable(); drawCA();
+      });
+
+      // ---- Lab 2: Goodness of Fit ----
+      const GOF_PRESETS = {
+        die: { p: 0, labels: ["1", "2", "3", "4", "5", "6"], O: [8, 14, 11, 7, 12, 8], E: [10, 10, 10, 10, 10, 10] },
+        acc: { p: 1, labels: ["0", "1", "2", "3", "4+"], O: [22, 38, 30, 19, 11], E: [20.9, 36.6, 32.0, 18.7, 11.8] },
+        grd: { p: 0, labels: ["<65", "65–72", "72–78", "78–85", ">85"], O: [6, 12, 16, 11, 6], E: [5.4, 12.6, 15.0, 12.6, 5.4] }
+      };
+      let gof = JSON.parse(JSON.stringify(GOF_PRESETS.die));
+      const pGBar = new Plot($("cvGofBar"));
+      const pGChi = new Plot($("cvGofChi"));
+
+      function buildGOFTable() {
+        let html = `<table class="data-tbl"><thead><tr><th>Category</th>${gof.labels.map(l => `<th>${l}</th>`).join("")}</tr></thead><tbody>`;
+        html += `<tr><td><b>Observed ($O_i$)</b></td>${gof.O.map((v, i) => `<td><input type="number" min="0" data-k="O" data-i="${i}" value="${v}"></td>`).join("")}</tr>`;
+        html += `<tr><td><b>Expected ($E_i$)</b></td>${gof.E.map((v, i) => `<td><input type="number" min="0.1" step="0.1" data-k="E" data-i="${i}" value="${v}"></td>`).join("")}</tr>`;
+        html += `</tbody></table>`;
+        $("gofTblWrap").innerHTML = html;
+        renderMath($("gofTblWrap"));
+        $("gofTblWrap").querySelectorAll("input").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const k = inp.dataset.k, i = +inp.dataset.i, v = Math.max(k === "E" ? 0.1 : 0, parseFloat(inp.value) || 0);
+            gof[k][i] = v;
+            drawGOF();
+          });
+        });
+      }
+
+      function drawGOF() {
+        const alpha = parseFloat($("gofAlpha").value);
+        const pEst = Math.max(0, Math.min(gof.labels.length - 2, parseInt($("gofP").value, 10) || 0));
+        const k = gof.labels.length;
+        const df = Math.max(1, k - pEst - 1);
+
+        let chi = 0;
+        for (let i = 0; i < k; i++) chi += ((gof.O[i] - gof.E[i]) ** 2) / gof.E[i];
+
+        // Bar comparison
+        const ymax = Math.max(...gof.O, ...gof.E, 5) * 1.25;
+        const col = pGBar.setup(-0.7, k - 0.3, 0, ymax);
+        pGBar.axes(plotRange(0, k - 1, 1), plotRange(0, ymax, Math.max(2, Math.ceil(ymax / 5))), "Category", "Count", { xfmt: i => gof.labels[i] || "", yfmt: v => String(Math.round(v)) });
+        pGBar.clip();
+        for (let i = 0; i < k; i++) {
+          pGBar.rect(i - 0.34, 0, i - 0.02, gof.O[i], col.acc + "cc", col.acc, 1.2);
+          pGBar.rect(i + 0.02, 0, i + 0.34, gof.E[i], col.ind + "33", col.ind, 2);
+        }
+        pGBar.unclip();
+
+        const crit = drawChiCurve(pGChi, df, alpha, chi);
+        const pval = 1 - Stats.chi2CDF(chi, df);
+        const rej = chi > crit;
+
+        $("gofRead").innerHTML = `
+          $df = ${k} - ${pEst} - 1 = \\mathbf{${df}}$ · $\\chi^2_{\\text{cal}} = \\mathbf{${Stats.fmt(chi, 3)}}$ · $\\chi^2_{${df}, ${alpha}} = \\mathbf{${Stats.fmt(crit, 3)}}$ · $p\\text{-value} = \\mathbf{${pval < 0.0001 ? "< 0.0001" : Stats.fmt(pval, 4)}}$<br>
+          <strong>Conclusion:</strong> ${rej ? '<span class="badge bad">Reject H₀</span> Data does NOT fit the hypothesized distribution.' : '<span class="badge ok">Fail to Reject H₀</span> Data is consistent with the hypothesized distribution.'}
+        `;
+        renderMath($("gofRead"));
+      }
+
+      function setGOF(key, btnId) {
+        ["gofDie", "gofAcc", "gofGrd"].forEach(m => $(m).classList.toggle("active", m === btnId));
+        gof = JSON.parse(JSON.stringify(GOF_PRESETS[key]));
+        $("gofP").value = gof.p;
+        buildGOFTable();
+        drawGOF();
+      }
+      $("gofAlpha").addEventListener("change", drawGOF);
+      $("gofP").addEventListener("input", drawGOF);
+      $("gofDie").addEventListener("click", () => setGOF("die", "gofDie"));
+      $("gofAcc").addEventListener("click", () => setGOF("acc", "gofAcc"));
+      $("gofGrd").addEventListener("click", () => setGOF("grd", "gofGrd"));
+
+      buildCATable(); drawCA();
+      buildGOFTable(); drawGOF();
+      onRedraw(() => { drawCA(); drawGOF(); });
+    })();
+  </script>
+</body>
+</html>
+

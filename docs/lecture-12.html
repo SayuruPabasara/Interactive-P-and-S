@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 12: Time Series Analysis — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 12 · Sequential Data &amp; Forecasting</div>
+    <h1>Time Series Analysis</h1>
+    <p>Compose and decompose Trend ($T$), Seasonality ($S$), Cyclical ($C$), and Irregular ($I$) components, and contrast Additive vs. Multiplicative models.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Classical Time Series Models</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Additive Model</div>
+          <div class="fc-math">$Y_t = T_t + S_t + C_t + I_t$</div>
+          <div class="fc-note">Use when the <strong>magnitude of seasonal swings stays constant</strong> over time.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Multiplicative Model</div>
+          <div class="fc-math">$Y_t = T_t \times S_t \times C_t \times I_t$</div>
+          <div class="fc-note">Use when <strong>seasonal swings grow (or shrink) proportionally</strong> with the trend.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Component Composer & Decomposition -->
+    <section class="card full">
+      <h2><span class="num">1</span>Interactive Component Composer &amp; Decomposition</h2>
+      <p class="hint">Adjust the 4 classical components (Trend, Seasonality, Cyclical, Irregular noise) and switch between Additive and Multiplicative models. The dashed indigo line shows the 4-quarter centered moving-average trend + 4-quarter forecast!</p>
+      <div class="presets">
+        <span class="presets-label">Presets:</span>
+        <button class="preset-btn active" id="tsAdd">Constant Seasonal Swing (Additive)</button>
+        <button class="preset-btn" id="tsMul">Growing Seasonal Swing (Multiplicative)</button>
+        <button class="preset-btn" id="tsFlat">Pure Seasonal + Noise (No Trend)</button>
+      </div>
+      <div class="controls">
+        <label>Model:
+          <select id="tsModel">
+            <option value="add" selected>Additive (T + S + C + I)</option>
+            <option value="mul">Multiplicative (T × S × C × I)</option>
+          </select>
+        </label>
+        <label>Trend slope = <input id="tsT" type="range" min="-2" max="5" step="0.2" value="2.0"><span class="val" id="tsTv">2.0</span></label>
+        <label>Seasonality = <input id="tsS" type="range" min="0" max="25" step="1" value="14"><span class="val" id="tsSv">14</span></label>
+        <label>Cyclical = <input id="tsC" type="range" min="0" max="12" step="1" value="4"><span class="val" id="tsCv">4</span></label>
+        <label>Irregular noise = <input id="tsI" type="range" min="0" max="10" step="1" value="3"><span class="val" id="tsIv">3</span></label>
+        <button class="btn" id="tsNoise">New Noise</button>
+      </div>
+      <canvas id="cvTS" height="280"></canvas>
+      <div class="dual-canvas" style="margin-top:12px;">
+        <canvas id="cvSeas" height="190"></canvas>
+        <canvas id="cvIrreg" height="190"></canvas>
+      </div>
+      <div class="readout" id="tsRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      const T_LEN = 32; // 8 years × 4 quarters
+      const F_LEN = 4;  // 1-year forecast
+      let noise = Array.from({ length: T_LEN }, () => Stats.randNorm(0, 1));
+
+      const pTS = new Plot($("cvTS"));
+      const pSeas = new Plot($("cvSeas"));
+      const pIrreg = new Plot($("cvIrreg"));
+
+      function drawTS() {
+        const model = $("tsModel").value;
+        const slope = parseFloat($("tsT").value);
+        const sAmp = parseFloat($("tsS").value);
+        const cAmp = parseFloat($("tsC").value);
+        const iAmp = parseFloat($("tsI").value);
+        $("tsTv").textContent = slope.toFixed(1);
+        $("tsSv").textContent = sAmp;
+        $("tsCv").textContent = cAmp;
+        $("tsIv").textContent = iAmp;
+
+        const base = 50;
+        const qPattern = [-0.85, 0.25, 1.0, -0.4]; // 4-quarter seasonal wave
+        const T = [], S = [], C = [], I = [], Y = [];
+
+        for (let t = 0; t < T_LEN; t++) {
+          const tr = Math.max(12, base + slope * t);
+          const cy = cAmp * Math.sin((2 * Math.PI * t) / 18);
+          if (model === "add") {
+            const se = sAmp * qPattern[t % 4];
+            const ir = iAmp * noise[t];
+            T.push(tr); S.push(se); C.push(cy); I.push(ir);
+            Y.push(tr + se + cy + ir);
+          } else {
+            const seFac = 1 + (sAmp / 70) * qPattern[t % 4];
+            const cyFac = 1 + (cy / 80);
+            const irFac = 1 + (iAmp / 120) * noise[t];
+            T.push(tr); S.push(seFac); C.push(cyFac); I.push(irFac);
+            Y.push(tr * seFac * cyFac * irFac);
+          }
+        }
+
+        // 4-quarter forecast
+        const F = [];
+        for (let k = 0; k < F_LEN; k++) {
+          const t = T_LEN + k;
+          const tr = Math.max(12, base + slope * t);
+          if (model === "add") F.push(tr + sAmp * qPattern[t % 4]);
+          else F.push(tr * (1 + (sAmp / 70) * qPattern[t % 4]));
+        }
+
+        const allY = [...Y, ...F, ...T];
+        const ymin = Math.min(...allY) - 8, ymax = Math.max(...allY) + 10;
+        const col = pTS.setup(0, T_LEN + F_LEN, ymin, ymax);
+        pTS.axes(plotRange(0, T_LEN + F_LEN, 4), plotRange(Math.floor(ymin / 20) * 20, Math.ceil(ymax / 20) * 20, 20), "Quarter (t)", "Observed Series Yₜ");
+        pTS.clip();
+        // Forecast shaded zone
+        pTS.rect(T_LEN - 1, ymin, T_LEN + F_LEN, ymax, col.ind + "12", null);
+        // Trend line
+        for (let t = 1; t < T_LEN; t++) pTS.line(t - 1, T[t - 1], t, T[t], col.ind, 2, [6, 4]);
+        // Observed series
+        for (let t = 1; t < T_LEN; t++) pTS.line(t - 1, Y[t - 1], t, Y[t], col.acc, 2.4);
+        Y.forEach((y, t) => pTS.dot(t, y, 3.2, col.acc, false));
+        // Forecast continuation
+        pTS.line(T_LEN - 1, Y[T_LEN - 1], T_LEN, F[0], col.amber, 2.2, [4, 3]);
+        for (let k = 1; k < F_LEN; k++) pTS.line(T_LEN + k - 1, F[k - 1], T_LEN + k, F[k], col.amber, 2.4, [4, 3]);
+        F.forEach((y, k) => pTS.dot(T_LEN + k, y, 4.2, col.amber, true));
+        pTS.label(T_LEN + 1.5, ymax - (ymax - ymin) * 0.08, "Forecast", { color: col.amber, font: "700 11.5px Inter, sans-serif" });
+        pTS.unclip();
+
+        // Seasonal panel
+        const sMin = Math.min(...S) - (model === "add" ? 4 : 0.1), sMax = Math.max(...S) + (model === "add" ? 4 : 0.1);
+        const colS = pSeas.setup(0, T_LEN - 1, sMin, sMax);
+        pSeas.axes(plotRange(0, 32, 8), [], "Quarter (t)", model === "add" ? "Seasonal Sₜ (+)" : "Seasonal Factor Sₜ (×)");
+        pSeas.clip();
+        pSeas.line(0, model === "add" ? 0 : 1, T_LEN - 1, model === "add" ? 0 : 1, colS.muted, 1.2, [4, 4]);
+        for (let t = 1; t < T_LEN; t++) pSeas.line(t - 1, S[t - 1], t, S[t], colS.ind, 2.2);
+        pSeas.unclip();
+
+        // Irregular panel
+        const iMin = Math.min(...I) - (model === "add" ? 2 : 0.05), iMax = Math.max(...I) + (model === "add" ? 2 : 0.05);
+        const colI = pIrreg.setup(0, T_LEN - 1, iMin, iMax);
+        pIrreg.axes(plotRange(0, 32, 8), [], "Quarter (t)", model === "add" ? "Irregular Iₜ (+)" : "Irregular Factor Iₜ (×)");
+        pIrreg.clip();
+        const baseI = model === "add" ? 0 : 1;
+        pIrreg.line(0, baseI, T_LEN - 1, baseI, colI.muted, 1.2, [4, 4]);
+        for (let t = 0; t < T_LEN; t++) {
+          pIrreg.line(t, baseI, t, I[t], colI.red + "aa", 2);
+          pIrreg.dot(t, I[t], 3, colI.red, false);
+        }
+        pIrreg.unclip();
+
+        const firstSwing = Math.max(...Y.slice(0, 4)) - Math.min(...Y.slice(0, 4));
+        const lastSwing = Math.max(...Y.slice(T_LEN - 4)) - Math.min(...Y.slice(T_LEN - 4));
+        $("tsRead").innerHTML = `
+          <strong>Model Selection Diagnostic:</strong> Year 1 seasonal swing = <b>${Stats.fmt(firstSwing, 1)}</b> · Year 8 seasonal swing = <b>${Stats.fmt(lastSwing, 1)}</b><br>
+          ${model === "add"
+            ? '<span class="badge ok">Additive Model</span> Seasonal swing stays roughly constant regardless of the trend level ($Y_t = T_t + S_t + C_t + I_t$).'
+            : '<span class="badge warn">Multiplicative Model</span> Seasonal swing expands proportionally as the trend grows ($Y_t = T_t \\times S_t \\times C_t \\times I_t$).'}
+        `;
+        renderMath($("tsRead"));
+      }
+
+      function setTS(model, slope, sAmp, cAmp, iAmp, id) {
+        ["tsAdd", "tsMul", "tsFlat"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("tsModel").value = model; $("tsT").value = slope; $("tsS").value = sAmp; $("tsC").value = cAmp; $("tsI").value = iAmp;
+        drawTS();
+      }
+      ["tsModel", "tsT", "tsS", "tsC", "tsI"].forEach(id => $(id).addEventListener("input", drawTS));
+      $("tsNoise").addEventListener("click", () => { noise = Array.from({ length: T_LEN }, () => Stats.randNorm(0, 1)); drawTS(); });
+      $("tsAdd").addEventListener("click", () => setTS("add", 2.0, 14, 4, 3, "tsAdd"));
+      $("tsMul").addEventListener("click", () => setTS("mul", 3.2, 18, 3, 2, "tsMul"));
+      $("tsFlat").addEventListener("click", () => setTS("add", 0.0, 16, 0, 4, "tsFlat"));
+
+      drawTS();
+      onRedraw(drawTS);
+    })();
+  </script>
+</body>
+</html>
+

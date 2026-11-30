@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 07: Statistical Inference (Hypothesis Testing) — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 07 · Statistical Inference (Part 1)</div>
+    <h1>Hypothesis Testing</h1>
+    <p>Visualize rejection regions, test statistics, p-values, and the trade-off between Type I ($\alpha$) and Type II ($\beta$) errors.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>6 Steps of Hypothesis Testing ($\sigma$ Known)</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Test Statistic (Z-Test)</div>
+          <div class="fc-math">$Z_{\text{cal}} = \dfrac{\bar{x} - \mu_0}{\sigma / \sqrt{n}} \sim N(0, 1)$</div>
+          <div class="fc-note">Evaluated under the assumption that $H_0: \mu = \mu_0$ is true.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">P-Value Decision Rule</div>
+          <div class="fc-math">$\text{Reject } H_0 \iff p\text{-value} < \alpha$</div>
+          <div class="fc-note">Smallest $\alpha$ at which $H_0$ would be rejected (observed significance level).</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Error Types</div>
+          <div class="fc-math">$\alpha = P(\text{Reject } H_0 \mid H_0 \text{ true}),\quad \beta = P(\text{Fail to Reject} \mid H_1 \text{ true})$</div>
+          <div class="fc-note">Power $= 1 - \beta$ increases when sample size $n$ or true effect increases.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Interactive Z-Test & P-Value Lab -->
+    <section class="card full">
+      <h2><span class="num">1</span>Interactive Z-Test: Rejection Region vs. P-Value</h2>
+      <p class="hint">Red shaded area = Rejection Region ($\alpha$). Dashed vertical line = observed $Z_{\text{cal}}$. Toggle tail direction and slide $\alpha$ or $\bar{x}$ to see when $H_0$ is rejected.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="htCar">Hybrid Car Mileage (μ₀=60, σ=4, n=16, x̄=57, &lt;)</button>
+        <button class="preset-btn" id="htTwo">Two-Tailed Borderline (μ₀=60, σ=4, n=16, x̄=58.2, ≠)</button>
+        <button class="preset-btn" id="htRight">Right-Tailed Claim (μ₀=50, σ=10, n=25, x̄=54.5, &gt;)</button>
+      </div>
+      <div class="controls">
+        <label>Alternative $H_1$:
+          <select id="htTail">
+            <option value="left" selected>Left-tailed (μ &lt; μ₀)</option>
+            <option value="two">Two-tailed (μ ≠ μ₀)</option>
+            <option value="right">Right-tailed (μ &gt; μ₀)</option>
+          </select>
+        </label>
+        <label>$\alpha$ =
+          <select id="htAlpha">
+            <option value="0.10">0.10 (10%)</option>
+            <option value="0.05" selected>0.05 (5%)</option>
+            <option value="0.01">0.01 (1%)</option>
+          </select>
+        </label>
+        <label>$\mu_0$ = <input id="htMu" type="number" step="0.5" value="60" style="width:72px;"></label>
+        <label>$\sigma$ = <input id="htSd" type="number" step="0.5" value="4" style="width:66px;"></label>
+        <label>$n$ = <input id="htN" type="number" min="1" step="1" value="16" style="width:66px;"></label>
+        <label>$\bar{x}$ = <input id="htX" type="range" min="52" max="68" step="0.1" value="57"><span class="val" id="htXv">57.0</span></label>
+      </div>
+      <canvas id="cvHT" height="270"></canvas>
+      <div class="stats-grid" id="htStats"></div>
+      <div class="readout" id="htRead"></div>
+    </section>
+
+    <!-- Lab 2: Type I vs Type II Error & Power -->
+    <section class="card full">
+      <h2><span class="num">2</span>Type I ($\alpha$) vs. Type II ($\beta$) Error &amp; Power Visualizer</h2>
+      <p class="hint">Left curve = $H_0$ ($\mu = 0$). Right curve = true $H_1$ ($\mu = \Delta > 0$). Slide $\alpha$, effect size $\Delta$, and sample size $n$ to observe the trade-off between $\alpha$ (red) and $\beta$ (amber).</p>
+      <div class="controls">
+        <label>$\alpha$ = <input id="erA" type="range" min="0.005" max="0.20" step="0.005" value="0.05"><span class="val" id="erAv">0.050</span></label>
+        <label>True shift $\Delta$ = <input id="erD" type="range" min="0.2" max="3.0" step="0.1" value="1.0"><span class="val" id="erDv">1.0</span></label>
+        <label>Sample size $n$ = <input id="erN" type="range" min="4" max="64" step="2" value="16"><span class="val" id="erNv">16</span></label>
+      </div>
+      <canvas id="cvErr" height="260"></canvas>
+      <div class="readout ind" id="errRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Z-Test ----
+      const pHT = new Plot($("cvHT"));
+      function drawHT() {
+        const tail = $("htTail").value;
+        const alpha = parseFloat($("htAlpha").value);
+        const mu0 = parseFloat($("htMu").value) || 0;
+        const sd = Math.max(0.1, parseFloat($("htSd").value) || 1);
+        const n = Math.max(1, parseInt($("htN").value, 10) || 1);
+        const xbar = parseFloat($("htX").value);
+        $("htXv").textContent = xbar.toFixed(1);
+
+        const se = sd / Math.sqrt(n);
+        const z = (xbar - mu0) / se;
+        let zCrit, pval, reject;
+        if (tail === "left") {
+          zCrit = Stats.normInv(alpha);
+          pval = Stats.normCDF(z);
+          reject = z <= zCrit;
+        } else if (tail === "right") {
+          zCrit = Stats.normInv(1 - alpha);
+          pval = 1 - Stats.normCDF(z);
+          reject = z >= zCrit;
+        } else {
+          zCrit = Stats.normInv(1 - alpha / 2);
+          pval = 2 * (1 - Stats.normCDF(Math.abs(z)));
+          reject = Math.abs(z) >= zCrit;
+        }
+
+        const ymax = Stats.normPDF(0, 0, 1) * 1.22;
+        const col = pHT.setup(-4.5, 4.5, 0, ymax);
+        pHT.axes([-4, -3, -2, -1, 0, 1, 2, 3, 4], [], "Standard Normal Z under H₀", "Density");
+        pHT.clip();
+        const fz = v => Stats.normPDF(v, 0, 1);
+
+        // Rejection region in red
+        if (tail === "left") {
+          pHT.shade(fz, -4.5, zCrit, col.red + "44");
+          pHT.line(zCrit, 0, zCrit, ymax, col.red, 1.8, [4, 4]);
+          pHT.label(zCrit, ymax * 0.9, `z_crit=${Stats.fmt(zCrit, 2)}`, { color: col.red, align: "right", dx: -5 });
+        } else if (tail === "right") {
+          pHT.shade(fz, zCrit, 4.5, col.red + "44");
+          pHT.line(zCrit, 0, zCrit, ymax, col.red, 1.8, [4, 4]);
+          pHT.label(zCrit, ymax * 0.9, `z_crit=${Stats.fmt(zCrit, 2)}`, { color: col.red, align: "left", dx: 5 });
+        } else {
+          pHT.shade(fz, -4.5, -zCrit, col.red + "44");
+          pHT.shade(fz, zCrit, 4.5, col.red + "44");
+          pHT.line(-zCrit, 0, -zCrit, ymax, col.red, 1.8, [4, 4]);
+          pHT.line(zCrit, 0, zCrit, ymax, col.red, 1.8, [4, 4]);
+          pHT.label(zCrit, ymax * 0.9, `±${Stats.fmt(zCrit, 2)}`, { color: col.red, align: "left", dx: 5 });
+        }
+
+        pHT.curve(fz, -4.5, 4.5, col.ink2, 2.4);
+
+        const zPlot = Math.max(-4.35, Math.min(4.35, z));
+        pHT.line(zPlot, 0, zPlot, ymax * 0.82, col.ind, 2.5);
+        pHT.dot(zPlot, fz(zPlot), 6, col.ind, true);
+        pHT.label(zPlot, ymax * 0.84, `Z_cal = ${Stats.fmt(z, 2)}`, { color: col.ind, align: zPlot > 2.5 ? "right" : "left", dx: zPlot > 2.5 ? -6 : 6 });
+        pHT.unclip();
+
+        $("htStats").innerHTML = `
+          <div class="stat-tile ind"><div class="st-l">Z Calculated</div><div class="st-v">${Stats.fmt(z, 3)}</div><div class="st-s">SE = ${Stats.fmt(se, 3)}</div></div>
+          <div class="stat-tile red"><div class="st-l">Critical Value</div><div class="st-v">${tail === "two" ? "±" + Stats.fmt(zCrit, 3) : Stats.fmt(zCrit, 3)}</div><div class="st-s">at α = ${alpha}</div></div>
+          <div class="stat-tile"><div class="st-l">P-Value</div><div class="st-v">${pval < 0.0001 ? "< 0.0001" : Stats.fmt(pval, 4)}</div><div class="st-s">Compare to α = ${alpha}</div></div>
+          <div class="stat-tile ${reject ? "red" : ""}"><div class="st-l">Decision</div><div class="st-v" style="font-size:16px;">${reject ? "Reject H₀" : "Fail to Reject H₀"}</div><div class="st-s">${reject ? "Statistically significant" : "Insufficient evidence"}</div></div>
+        `;
+        const h1Sym = tail === "left" ? "<" : (tail === "right" ? ">" : "\\neq");
+        $("htRead").className = "readout " + (reject ? "bad" : "");
+        $("htRead").innerHTML = `
+          <strong>Hypotheses:</strong> $H_0: \\mu = ${mu0}$ vs. $H_1: \\mu ${h1Sym} ${mu0}$<br>
+          <strong>Conclusion:</strong> Since $p\\text{-value} = ${pval < 0.0001 ? "< 0.0001" : Stats.fmt(pval, 4)}$ is ${reject ? "<b>less than</b>" : "<b>greater than</b>"} $\\alpha = ${alpha}$, we <strong>${reject ? "reject $H_0$" : "do not reject $H_0$"}</strong> at the ${(alpha * 100).toFixed(0)}% significance level.
+        `;
+        renderMath($("htRead"));
+      }
+
+      function setHT(mu, sd, n, x, tail, id) {
+        ["htCar", "htTwo", "htRight"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("htMu").value = mu; $("htSd").value = sd; $("htN").value = n;
+        $("htX").min = mu - 2.5 * sd; $("htX").max = mu + 2.5 * sd; $("htX").value = x;
+        $("htTail").value = tail;
+        drawHT();
+      }
+      ["htTail", "htAlpha", "htMu", "htSd", "htN", "htX"].forEach(id => $(id).addEventListener("input", drawHT));
+      $("htCar").addEventListener("click", () => setHT(60, 4, 16, 57, "left", "htCar"));
+      $("htTwo").addEventListener("click", () => setHT(60, 4, 16, 58.2, "two", "htTwo"));
+      $("htRight").addEventListener("click", () => setHT(50, 10, 25, 54.5, "right", "htRight"));
+
+      // ---- Lab 2: Type I vs Type II Error ----
+      const pErr = new Plot($("cvErr"));
+      function drawErr() {
+        const alpha = parseFloat($("erA").value);
+        const delta = parseFloat($("erD").value);
+        const n = parseInt($("erN").value, 10);
+        $("erAv").textContent = alpha.toFixed(3);
+        $("erDv").textContent = delta.toFixed(1);
+        $("erNv").textContent = n;
+
+        const se = 2 / Math.sqrt(n); // base sigma = 2
+        const xCrit = Stats.normInv(1 - alpha) * se;
+        const beta = Stats.normCDF(xCrit, delta, se);
+        const power = 1 - beta;
+
+        const xmin = -3.2 * se, xmax = delta + 3.2 * se;
+        const ymax = Stats.normPDF(0, 0, se) * 1.2;
+        const col = pErr.setup(xmin, xmax, 0, ymax);
+        pErr.axes(plotRange(Math.floor(xmin), Math.ceil(xmax), 0.5), [], "Sample Mean x̄", "Density");
+        pErr.clip();
+        const f0 = x => Stats.normPDF(x, 0, se);
+        const f1 = x => Stats.normPDF(x, delta, se);
+        pErr.shade(f0, xCrit, xmax, col.red + "55");
+        pErr.shade(f1, xmin, xCrit, col.amber + "55");
+        pErr.shade(f1, xCrit, xmax, col.acc + "28");
+        pErr.curve(f0, xmin, xmax, col.ink2, 2.3);
+        pErr.curve(f1, xmin, xmax, col.acc, 2.3);
+        pErr.line(xCrit, 0, xCrit, ymax, col.red, 2, [4, 4]);
+        pErr.unclip();
+
+        $("errRead").innerHTML = `
+          <span class="badge bad">Type I Error α = ${(alpha * 100).toFixed(1)}%</span> &nbsp;
+          <span class="badge warn">Type II Error β = ${(beta * 100).toFixed(1)}%</span> &nbsp;
+          <span class="badge ok">Statistical Power (1 − β) = ${(power * 100).toFixed(1)}%</span><br>
+          Try lowering $\\alpha$ without changing $n$ — notice $\\beta$ grows! Now slide $n$ up to $64$ to shrink <em>both</em> errors.
+        `;
+        renderMath($("errRead"));
+      }
+      ["erA", "erD", "erN"].forEach(id => $(id).addEventListener("input", drawErr));
+
+      drawHT();
+      drawErr();
+      onRedraw(() => { drawHT(); drawErr(); });
+    })();
+  </script>
+</body>
+</html>
+

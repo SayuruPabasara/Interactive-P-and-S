@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 11: Regression Analysis (Part 2: MLR) — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 11 · Multiple Linear Regression</div>
+    <h1>Regression Analysis (Part 2: MLR)</h1>
+    <p>Explore the 100-house Real Estate MLR exercise: toggle predictors (including pure random noise!) to see why $R^2$ always increases while Adjusted $R^2$ guards against overfitting, and inspect multicollinearity &amp; residual assumptions.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Multiple Linear Regression Formulas</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Matrix Form ($n$ obs, $k$ predictors)</div>
+          <div class="fc-math">$\mathbf{Y} = \mathbf{X}\boldsymbol{\beta} + \boldsymbol{\varepsilon},\quad \hat{\boldsymbol{\beta}} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{Y}$</div>
+          <div class="fc-note">Where $\mathbf{Y}$ is $n\times 1$, $\mathbf{X}$ is $n\times (k+1)$, and $\boldsymbol{\beta}$ is $(k+1)\times 1$.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">$R^2$ vs. Adjusted $R^2$</div>
+          <div class="fc-math">$R^2_{\text{adj}} = 1 - \dfrac{(1 - R^2)(n - 1)}{n - k - 1}$</div>
+          <div class="fc-note">$R^2$ <em>never</em> decreases when adding predictors; $R^2_{\text{adj}}$ penalizes irrelevant variables!</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">MLR Assumptions</div>
+          <div class="fc-math">$\text{Linearity} \cdot \text{No Multicollinearity} \cdot \varepsilon \sim N(0,\sigma^2)$</div>
+          <div class="fc-note">Also no autocorrelation (independent residuals).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: 100-House Real Estate MLR & R² vs Adjusted R² -->
+    <section class="card full">
+      <h2><span class="num">1</span>Real Estate MLR &amp; $R^2$ vs. Adjusted $R^2$ Overfitting Lab</h2>
+      <p class="hint">Simulated from the IT2120 Real Estate exercise ($n = 100$ houses predicting <strong>Price</strong> in \$1000s). Try checking the two <strong>irrelevant noise</strong> variables at the right — watch $R^2$ tick up while Adjusted $R^2$ drops!</p>
+      <div class="controls" id="predChecks">
+        <label><input type="checkbox" value="0" checked> Size (sq ft)</label>
+        <label><input type="checkbox" value="1" checked> Bedrooms</label>
+        <label><input type="checkbox" value="2" checked> Age (yrs)</label>
+        <label><input type="checkbox" value="3" checked> Distance (km)</label>
+        <label style="color:var(--red);"><input type="checkbox" value="4"> + Noise 1 (Lucky #)</label>
+        <label style="color:var(--red);"><input type="checkbox" value="5"> + Noise 2 (House ID)</label>
+      </div>
+      <div class="dual-canvas">
+        <canvas id="cvR2" height="240"></canvas>
+        <canvas id="cvMLRRes" height="240"></canvas>
+      </div>
+      <div style="overflow-x:auto;margin-top:10px;" id="mlrTbl"></div>
+      <div class="readout" id="mlrRead"></div>
+    </section>
+
+    <!-- Lab 2: Multicollinearity & VIF Explorer -->
+    <section class="card full">
+      <h2><span class="num">2</span>Multicollinearity &amp; Standard Error Inflation (VIF)</h2>
+      <p class="hint">Slide the correlation $r_{12}$ between two predictors $X_1$ and $X_2$ toward $1.0$. Watch the Variance Inflation Factor $\text{VIF} = \frac{1}{1 - r_{12}^2}$ explode, making coefficient estimates unstable!</p>
+      <div class="controls">
+        <label>Predictor correlation $r_{12}$ = <input id="mcR" type="range" min="0" max="0.98" step="0.01" value="0.30"><span class="val" id="mcRv">0.30</span></label>
+      </div>
+      <canvas id="cvVIF" height="220"></canvas>
+      <div class="readout ind" id="vifRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // Deterministic PRNG for consistent 100-house dataset
+      let seed = 2120;
+      function rng() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+      function rNorm() { return Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng()); }
+
+      const NAMES = ["Size (sq ft)", "Bedrooms", "Age (yrs)", "Distance (km)", "Noise 1 (Irrelevant)", "Noise 2 (Irrelevant)"];
+      const N = 100;
+      const Xall = [], Y = [];
+      for (let i = 0; i < N; i++) {
+        const size = 900 + rng() * 1900;
+        const beds = Math.max(1, Math.min(6, Math.round(size / 550 + rNorm() * 0.6)));
+        const age = Math.round(rng() * 45);
+        const dist = +(1 + rng() * 24).toFixed(1);
+        const n1 = Math.round(rng() * 100);
+        const n2 = Math.round(rng() * 100);
+        // True model: Price($k) = 55 + 0.12*Size + 14*Beds - 1.1*Age - 2.8*Dist + error
+        const price = 55 + 0.12 * size + 14 * beds - 1.1 * age - 2.8 * dist + rNorm() * 26;
+        Xall.push([size, beds, age, dist, n1, n2]);
+        Y.push(price);
+      }
+
+      const pR2 = new Plot($("cvR2"));
+      const pRes = new Plot($("cvMLRRes"));
+
+      function updateMLR() {
+        const checks = [...$("predChecks").querySelectorAll("input:checked")].map(c => +c.value);
+        if (!checks.length) {
+          $("predChecks").querySelector("input").checked = true;
+          return updateMLR();
+        }
+        const Xsub = Xall.map(row => checks.map(i => row[i]));
+        const fit = Stats.olsMultiple(Xsub, Y);
+        if (!fit) return;
+
+        // Bar comparison: R² vs Adjusted R²
+        const col = pR2.setup(0, 3, 0, 1.05, { l: 48, r: 16, t: 22, b: 38 });
+        pR2.axes([1, 2], [0, 0.25, 0.5, 0.75, 1], "Metric", "Score", { xfmt: i => i === 1 ? "R²" : "Adjusted R²", yfmt: v => (v * 100).toFixed(0) + "%" });
+        pR2.rect(0.65, 0, 1.35, fit.r2, col.acc + "cc", col.acc, 1.5);
+        pR2.rect(1.65, 0, 2.35, Math.max(0, fit.adjR2), col.ind + "cc", col.ind, 1.5);
+        pR2.label(1, fit.r2, (fit.r2 * 100).toFixed(3) + "%", { dy: -6, color: col.ink, font: "700 12px Inter, sans-serif" });
+        pR2.label(2, Math.max(0, fit.adjR2), (fit.adjR2 * 100).toFixed(3) + "%", { dy: -6, color: col.ink, font: "700 12px Inter, sans-serif" });
+
+        // Residuals vs Fitted
+        const yhMin = Math.min(...fit.yhat) - 10, yhMax = Math.max(...fit.yhat) + 10;
+        const maxE = Math.max(...fit.resid.map(Math.abs)) * 1.2;
+        const col2 = pRes.setup(yhMin, yhMax, -maxE, maxE);
+        pRes.axes(plotRange(Math.ceil(yhMin / 50) * 50, yhMax, 50), plotRange(-60, 60, 30), "Fitted Price ($k)", "Residual eᵢ");
+        pRes.clip();
+        pRes.line(yhMin, 0, yhMax, 0, col2.red, 1.6, [4, 4]);
+        for (let i = 0; i < N; i++) pRes.dot(fit.yhat[i], fit.resid[i], 3.8, col2.acc, false);
+        pRes.unclip();
+
+        // R-style summary table
+        const rowNames = ["(Intercept)", ...checks.map(i => NAMES[i])];
+        let rows = "";
+        rowNames.forEach((nm, idx) => {
+          const pv = fit.pVals[idx];
+          const sig = pv < 0.001 ? '<span class="badge ok">*** (p&lt;0.001)</span>'
+            : (pv < 0.01 ? '<span class="badge ok">** (p&lt;0.01)</span>'
+            : (pv < 0.05 ? '<span class="badge warn">* (p&lt;0.05)</span>'
+            : '<span class="badge bad">Not Sig.</span>'));
+          rows += `<tr><td><b>${nm}</b></td><td>${Stats.fmt(fit.beta[idx], 4)}</td><td>${Stats.fmt(fit.se[idx], 4)}</td><td>${Stats.fmt(fit.tStats[idx], 2)}</td><td>${pv < 0.0001 ? "< 0.0001" : Stats.fmt(pv, 4)}</td><td>${sig}</td></tr>`;
+        });
+        $("mlrTbl").innerHTML = `
+          <table class="data-tbl">
+            <thead><tr><th>Term</th><th>Estimate (β̂)</th><th>Std. Error</th><th>t value</th><th>p-value</th><th>Significance</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+
+        const eqTerms = checks.map((ci, j) => {
+          const b = fit.beta[j + 1];
+          return `${b >= 0 ? "+" : "-"} ${Stats.fmt(Math.abs(b), 3)}\\,\\text{${NAMES[ci].split(" ")[0]}}`;
+        }).join(" ");
+        $("mlrRead").innerHTML = `
+          <strong>Fitted Model:</strong> $\\widehat{\\text{Price}} = ${Stats.fmt(fit.beta[0], 2)} ${eqTerms}$<br>
+          <strong>Overall Model F-Test:</strong> $F(${fit.k}, ${N - fit.k - 1}) = \\mathbf{${Stats.fmt(fit.fStat, 2)}}$ ($p = ${fit.fPval < 0.0001 ? "< 0.0001" : Stats.fmt(fit.fPval, 4)}$) · $R^2 = \\mathbf{(${(fit.r2 * 100).toFixed(2)}\\%)}$ · Adjusted $R^2 = \\mathbf{(${(fit.adjR2 * 100).toFixed(2)}\\%)}$
+        `;
+        renderMath($("mlrRead"));
+      }
+      $("predChecks").addEventListener("change", updateMLR);
+
+      // ---- Lab 2: Multicollinearity VIF ----
+      const pVIF = new Plot($("cvVIF"));
+      function drawVIF() {
+        const r = parseFloat($("mcR").value);
+        $("mcRv").textContent = r.toFixed(2);
+        const vif = 1 / (1 - r * r);
+        const seMult = Math.sqrt(vif);
+
+        const col = pVIF.setup(0, 1, 0, 26);
+        pVIF.axes([0, 0.2, 0.4, 0.6, 0.8, 1.0], [1, 5, 10, 15, 20, 25], "Correlation r₁₂ between X₁ and X₂", "VIF = 1 / (1 − r²)");
+        pVIF.clip();
+        pVIF.line(0, 5, 1, 5, col.amber, 1.5, [4, 4]);
+        pVIF.line(0, 10, 1, 10, col.red, 1.5, [4, 4]);
+        pVIF.curve(x => 1 / (1 - x * x), 0, 0.985, col.ind, 2.5);
+        pVIF.dot(r, Math.min(25.5, vif), 6.5, vif >= 10 ? col.red : (vif >= 5 ? col.amber : col.acc), true);
+        pVIF.label(0.05, 5.7, "Moderate concern (VIF = 5)", { align: "left", color: col.amber, font: "600 11px Inter, sans-serif" });
+        pVIF.label(0.05, 10.7, "Severe multicollinearity (VIF = 10)", { align: "left", color: col.red, font: "600 11px Inter, sans-serif" });
+        pVIF.unclip();
+
+        const status = vif >= 10 ? '<span class="badge bad">Severe Multicollinearity!</span>'
+          : (vif >= 5 ? '<span class="badge warn">Moderate Multicollinearity</span>' : '<span class="badge ok">Low Multicollinearity</span>');
+        $("vifRead").innerHTML = `${status} &nbsp; At $r_{12} = ${r.toFixed(2)}$: $\\text{VIF} = \\mathbf{${Stats.fmt(vif, 2)}}$ · Standard error of $\\hat{\\beta}$ is inflated by <b>${Stats.fmt(seMult, 2)}×</b>!`;
+        renderMath($("vifRead"));
+      }
+      $("mcR").addEventListener("input", drawVIF);
+
+      updateMLR();
+      drawVIF();
+      onRedraw(() => { updateMLR(); drawVIF(); });
+    })();
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 08: Confidence Intervals — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 08 · Statistical Inference (Part 2)</div>
+    <h1>Confidence Intervals</h1>
+    <p>See what "95% confident" truly means by simulating 100 repeated confidence intervals, and explore how confidence level, $\sigma$, and sample size $n$ control interval width.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Interval Estimation for Population Mean ($\mu$)</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Confidence Interval ($\sigma$ Known)</div>
+          <div class="fc-math">$\bar{x} \pm Z_{\alpha/2} \dfrac{\sigma}{\sqrt{n}}$</div>
+          <div class="fc-note">Common $Z_{\alpha/2}$: $1.645$ (90%), $1.960$ (95%), $2.576$ (99%).</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Frequentist Interpretation</div>
+          <div class="fc-math">$P(L < \mu < U) = 1 - \alpha$</div>
+          <div class="fc-note">$\mu$ is fixed; the <em>random interval</em> $(L, U)$ captures $\mu$ in $(1-\alpha)\%$ of repeated samples.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: 100-CI Capture Rate Simulator -->
+    <section class="card full">
+      <h2><span class="num">1</span>100-Sample Confidence Interval "Capture Rate" Simulator</h2>
+      <p class="hint">Each horizontal bar is a confidence interval from a fresh random sample around the true $\mu = 60$ (dashed line). <strong>Teal</strong> = captures $\mu$; <strong>Red</strong> = misses $\mu$!</p>
+      <div class="controls">
+        <label>Confidence Level:
+          <select id="simConf">
+            <option value="0.90">90% (Z = 1.645)</option>
+            <option value="0.95" selected>95% (Z = 1.960)</option>
+            <option value="0.99">99% (Z = 2.576)</option>
+          </select>
+        </label>
+        <label>Sample Size $n$ = <input id="simN" type="range" min="5" max="60" step="5" value="16"><span class="val" id="simNv">16</span></label>
+        <button class="btn primary" id="simRun">Draw 60 Fresh Samples</button>
+      </div>
+      <canvas id="cvSim" height="330"></canvas>
+      <div class="readout" id="simRead"></div>
+    </section>
+
+    <!-- Lab 2: CI Width & Margin of Error Explorer -->
+    <section class="card full">
+      <h2><span class="num">2</span>CI Width &amp; Margin of Error Explorer</h2>
+      <p class="hint">Pre-loaded with the IT2120 Hybrid Car example ($\sigma = 4, n = 16, \bar{x} = 57$). Compare how higher confidence widens the interval while larger $n$ narrows it.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="ci95">Hybrid Cars — 95% CI (Slide)</button>
+        <button class="preset-btn" id="ci99">Hybrid Cars — 99% CI</button>
+        <button class="preset-btn" id="ciBigN">Hybrid Cars — Quadruple n = 64 (Half Width!)</button>
+      </div>
+      <div class="controls">
+        <label>Confidence:
+          <select id="ciConf">
+            <option value="0.90">90%</option>
+            <option value="0.95" selected>95%</option>
+            <option value="0.99">99%</option>
+          </select>
+        </label>
+        <label>$\bar{x}$ = <input id="ciX" type="number" step="0.5" value="57" style="width:72px;"></label>
+        <label>$\sigma$ = <input id="ciSd" type="number" step="0.5" value="4" style="width:66px;"></label>
+        <label>$n$ = <input id="ciN" type="range" min="4" max="100" step="2" value="16"><span class="val" id="ciNv">16</span></label>
+      </div>
+      <canvas id="cvCI" height="220"></canvas>
+      <div class="stats-grid" id="ciStats"></div>
+      <div class="readout ind" id="ciRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Capture Rate Simulator ----
+      const TRUE_MU = 60, TRUE_SD = 4, COUNT = 60;
+      let intervals = [];
+      const pSim = new Plot($("cvSim"));
+
+      function runSim() {
+        const conf = parseFloat($("simConf").value);
+        const n = parseInt($("simN").value, 10);
+        $("simNv").textContent = n;
+        const z = Stats.normInv(1 - (1 - conf) / 2);
+        const me = z * (TRUE_SD / Math.sqrt(n));
+        intervals = [];
+        for (let i = 0; i < COUNT; i++) {
+          let sum = 0;
+          for (let j = 0; j < n; j++) sum += Stats.randNorm(TRUE_MU, TRUE_SD);
+          const xbar = sum / n;
+          const lo = xbar - me, hi = xbar + me;
+          intervals.push({ xbar, lo, hi, hit: lo <= TRUE_MU && hi >= TRUE_MU });
+        }
+        drawSim();
+      }
+
+      function drawSim() {
+        const conf = parseFloat($("simConf").value);
+        const col = pSim.setup(52, 68, 0, COUNT + 2, { l: 46, r: 18, t: 18, b: 36 });
+        pSim.axes([52, 54, 56, 58, 60, 62, 64, 66, 68], [10, 20, 30, 40, 50, 60], "Interval for μ (True μ = 60)", "Sample #", { xfmt: v => String(v), yfmt: v => String(v) });
+        pSim.clip();
+        pSim.line(TRUE_MU, 0, TRUE_MU, COUNT + 2, col.ind, 2.2, [5, 4]);
+        let hits = 0;
+        intervals.forEach((iv, i) => {
+          const y = i + 1;
+          if (iv.hit) hits++;
+          const c = iv.hit ? col.acc : col.red;
+          pSim.line(iv.lo, y, iv.hi, y, c, iv.hit ? 1.8 : 2.6);
+          pSim.dot(iv.xbar, y, 2.6, c, false);
+        });
+        pSim.unclip();
+        const pct = (hits / COUNT) * 100;
+        $("simRead").innerHTML = `<strong>Captured $\\mu = 60$:</strong> <b>${hits} / ${COUNT}</b> intervals (<b>${pct.toFixed(1)}%</b>) — expected theoretical capture rate = <b>${(conf * 100).toFixed(0)}%</b>. Notice red intervals missed $\\mu$ purely due to sampling variation!`;
+        renderMath($("simRead"));
+      }
+      $("simConf").addEventListener("change", runSim);
+      $("simN").addEventListener("input", runSim);
+      $("simRun").addEventListener("click", runSim);
+
+      // ---- Lab 2: CI Width Explorer ----
+      const pCI = new Plot($("cvCI"));
+      function drawCI() {
+        const conf = parseFloat($("ciConf").value);
+        const xbar = parseFloat($("ciX").value) || 0;
+        const sd = Math.max(0.1, parseFloat($("ciSd").value) || 1);
+        const n = parseInt($("ciN").value, 10);
+        $("ciNv").textContent = n;
+
+        const z = Stats.normInv(1 - (1 - conf) / 2);
+        const se = sd / Math.sqrt(n);
+        const me = z * se;
+        const lo = xbar - me, hi = xbar + me;
+
+        const span = Math.max(6, sd * 2.2);
+        const xmin = xbar - span, xmax = xbar + span;
+        const ymax = Stats.normPDF(xbar, xbar, se) * 1.25;
+        const col = pCI.setup(xmin, xmax, 0, ymax);
+        pCI.axes(plotRange(Math.ceil(xmin), Math.floor(xmax), Math.max(1, Math.round(span / 3))), [], "Population Mean μ", "Sampling Density");
+        pCI.clip();
+        const f = x => Stats.normPDF(x, xbar, se);
+        pCI.shade(f, lo, hi, col.acc + "40");
+        pCI.curve(f, xmin, xmax, col.acc, 2.4);
+        pCI.line(lo, 0, lo, ymax, col.ind, 2, [4, 4]);
+        pCI.line(hi, 0, hi, ymax, col.ind, 2, [4, 4]);
+        pCI.dot(xbar, 0, 5.5, col.red, true);
+        pCI.unclip();
+
+        $("ciStats").innerHTML = `
+          <div class="stat-tile ind"><div class="st-l">Z Critical</div><div class="st-v">${Stats.fmt(z, 3)}</div><div class="st-s">${(conf * 100).toFixed(0)}% confidence</div></div>
+          <div class="stat-tile"><div class="st-l">Margin of Error</div><div class="st-v">±${Stats.fmt(me, 3)}</div><div class="st-s">SE = ${Stats.fmt(se, 3)}</div></div>
+          <div class="stat-tile"><div class="st-l">Lower Limit (L)</div><div class="st-v">${Stats.fmt(lo, 3)}</div><div class="st-s">x̄ − ME</div></div>
+          <div class="stat-tile"><div class="st-l">Upper Limit (U)</div><div class="st-v">${Stats.fmt(hi, 3)}</div><div class="st-s">x̄ + ME</div></div>
+        `;
+        $("ciRead").innerHTML = `<strong>Interpretation:</strong> We are <b>${(conf * 100).toFixed(0)}% confident</b> that the true population mean $\\mu$ lies in $(${Stats.fmt(lo, 3)},\\; ${Stats.fmt(hi, 3)})$ (Total width = <b>${Stats.fmt(2 * me, 3)}</b>).`;
+        renderMath($("ciRead"));
+      }
+      function setCI(conf, n, id) {
+        ["ci95", "ci99", "ciBigN"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("ciConf").value = conf; $("ciX").value = 57; $("ciSd").value = 4; $("ciN").value = n;
+        drawCI();
+      }
+      ["ciConf", "ciX", "ciSd", "ciN"].forEach(id => $(id).addEventListener("input", drawCI));
+      $("ci95").addEventListener("click", () => setCI("0.95", 16, "ci95"));
+      $("ci99").addEventListener("click", () => setCI("0.99", 16, "ci99"));
+      $("ciBigN").addEventListener("click", () => setCI("0.95", 64, "ciBigN"));
+
+      runSim();
+      drawCI();
+      onRedraw(() => { drawSim(); drawCI(); });
+    })();
+  </script>
+</body>
+</html>
+
