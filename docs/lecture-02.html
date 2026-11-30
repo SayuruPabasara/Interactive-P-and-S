@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 02: Descriptive Statistics — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 02 · Exploratory Data Analysis</div>
+    <h1>Descriptive Statistics</h1>
+    <p>Explore graphical methods (histograms, box plots, outliers) and numerical summaries (mean, median, mode, quartiles, variance, standard deviation, and coefficient of variation).</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Essential Formulas</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Sample Mean &amp; Variance</div>
+          <div class="fc-math">$\bar{x} = \dfrac{\sum x_i}{n},\quad s^2 = \dfrac{\sum (x_i - \bar{x})^2}{n-1}$</div>
+          <div class="fc-note">If not specified in an exam question, treat data as a <strong>sample</strong> ($n-1$).</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Outlier Fences (Box Plot)</div>
+          <div class="fc-math">$\text{Lower} = Q_1 - 1.5\,\text{IQR},\quad \text{Upper} = Q_3 + 1.5\,\text{IQR}$</div>
+          <div class="fc-note">Where $\text{IQR} = Q_3 - Q_1$. Values outside are plotted as <code>*</code>.</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Coefficient of Variation</div>
+          <div class="fc-math">$\text{CV} = \dfrac{s}{\bar{x}} \times 100\%$</div>
+          <div class="fc-note">Relative spread — compares dispersion across variables with different units.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Histogram & Bin-Width Lab -->
+    <section class="card full">
+      <h2><span class="num">1</span>Interactive Histogram &amp; Class-Width Lab</h2>
+      <p class="hint">Adjust the number of classes (typically $5$–$10$) and watch how bin width affects the perceived shape of the distribution. Data is shared live with the editor below.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="prHinges">25 Plastic Hinges (Slide)</button>
+        <button class="preset-btn" id="prOutlier">Plastic Hinges + Outlier (155)</button>
+        <button class="preset-btn" id="prSkew">Right-Skewed Salaries</button>
+      </div>
+      <div class="controls">
+        <label>Classes ($k$) = <input id="hBins" type="range" min="4" max="12" step="1" value="7"><span class="val" id="hBinsV">7</span></label>
+        <label>Y-Axis:
+          <select id="hMode">
+            <option value="freq">Frequency (Count)</option>
+            <option value="rel">Relative Frequency</option>
+            <option value="pct">Percentage (%)</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="cvHist" height="270"></canvas>
+      <div class="readout" id="histRead"></div>
+    </section>
+
+    <!-- Lab 2: Editable Box Plot, 5-Number Summary & Outlier Playground -->
+    <section class="card full">
+      <h2><span class="num">2</span>Editable Box Plot, 5-Number Summary &amp; Outlier Playground</h2>
+      <p class="hint">Edit any value below (or add an extreme outlier like <code>155</code>) and watch the <strong>Mean &amp; SD</strong> jump while the <strong>Median &amp; IQR</strong> stay robust!</p>
+      <div class="controls">
+        <button class="btn primary" id="btnAdd">Add Value</button>
+        <button class="btn danger" id="btnRem">Remove Last</button>
+        <button class="btn secondary" id="btnSort">Sort Ascending</button>
+      </div>
+      <div class="chips" id="dataChips"></div>
+      <canvas id="cvBox" height="210" style="margin-top:12px;"></canvas>
+      <div class="stats-grid" id="descStats"></div>
+      <div class="readout ind" id="boxRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      const HINGES = [72, 35, 63, 67, 87, 71, 64, 47, 60, 81, 39, 52, 57, 74, 43, 55, 37, 83, 48, 91, 53, 44, 94, 65, 75];
+      const SKEW = [22, 25, 26, 28, 29, 30, 31, 33, 35, 38, 42, 46, 55, 68, 95, 130];
+      let data = [...HINGES];
+
+      const pHist = new Plot($("cvHist"));
+      const pBox = new Plot($("cvBox"));
+
+      function buildChips() {
+        const box = $("dataChips");
+        box.innerHTML = "";
+        data.forEach((val, idx) => {
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = "any";
+          inp.value = val;
+          inp.addEventListener("input", () => {
+            const v = parseFloat(inp.value);
+            if (isFinite(v)) { data[idx] = v; drawAll(); }
+          });
+          box.appendChild(inp);
+        });
+      }
+
+      function drawAll() {
+        if (data.length < 3) return;
+        const n = data.length;
+        const min = Math.min(...data), max = Math.max(...data);
+        const range = Math.max(1, max - min);
+        const k = parseInt($("hBins").value, 10);
+        $("hBinsV").textContent = k;
+        const width = Math.ceil((range / k) * 10) / 10;
+        const start = Math.floor(min);
+        const bins = [];
+        for (let i = 0; i < k; i++) {
+          const lo = start + i * width;
+          const hi = lo + width;
+          const cnt = data.filter(v => (i === k - 1 ? v >= lo && v <= Math.max(hi, max) : v >= lo && v < hi)).length;
+          bins.push({ lo, hi, cnt });
+        }
+        const mode = $("hMode").value;
+        const vals = bins.map(b => mode === "freq" ? b.cnt : (mode === "rel" ? b.cnt / n : (b.cnt / n) * 100));
+        const ymax = Math.max(...vals, 1) * 1.18;
+        const xmax = bins[bins.length - 1].hi;
+
+        const col = pHist.setup(start - width * 0.2, xmax + width * 0.2, 0, ymax);
+        const xt = bins.map(b => b.lo).concat([xmax]);
+        const yStep = mode === "rel" ? Math.max(0.05, Math.ceil((ymax / 5) * 20) / 20) : Math.max(1, Math.ceil(ymax / 5));
+        const yLab = mode === "freq" ? "Frequency" : (mode === "rel" ? "Relative Frequency" : "Percentage (%)");
+        pHist.axes(xt, plotRange(0, ymax, yStep), "Class Intervals", yLab, { yfmt: v => mode === "rel" ? Stats.fmt(v, 2) : Stats.fmt(v, 0) });
+        pHist.clip();
+        bins.forEach((b, i) => {
+          pHist.rect(b.lo, 0, b.hi, vals[i], col.acc + "cc", col.bg, 1.5);
+          if (vals[i] > 0) {
+            const lbl = mode === "freq" ? String(b.cnt) : (mode === "rel" ? Stats.fmt(vals[i], 2) : Stats.fmt(vals[i], 1) + "%");
+            pHist.label((b.lo + b.hi) / 2, vals[i], lbl, { dy: -6, color: col.ink2, font: "700 11px Inter, sans-serif" });
+          }
+        });
+        pHist.unclip();
+
+        $("histRead").innerHTML = `<strong>Range</strong> = $${Stats.fmt(max, 1)} - ${Stats.fmt(min, 1)} = ${Stats.fmt(range, 1)}$ · <strong>Classes ($k$)</strong> = $${k}$ · <strong>Class Width</strong> $\\approx \\dfrac{${Stats.fmt(range, 1)}}{${k}} \\rightarrow ${Stats.fmt(width, 2)}$ · <strong>Sample Size</strong> $n = ${n}$.`;
+        renderMath($("histRead"));
+
+        // ---- Box Plot ----
+        const fn = Stats.fiveNumber(data);
+        const mean = Stats.mean(data);
+        const sVar = Stats.variance(data, true);
+        const sSd = Math.sqrt(sVar);
+        const cv = mean !== 0 ? (sSd / Math.abs(mean)) * 100 : NaN;
+        const modes = Stats.mode(data);
+
+        const pad = Math.max(4, range * 0.12);
+        const bxMin = Math.min(min, fn.lowerFence) - pad;
+        const bxMax = Math.max(max, fn.upperFence) + pad;
+        const bc = pBox.setup(bxMin, bxMax, 0, 10, { l: 34, r: 22, t: 22, b: 36 });
+        const step = Math.max(5, Math.round((bxMax - bxMin) / 8));
+        pBox.axes(plotRange(Math.ceil(bxMin / step) * step, bxMax, step), [], "Data Values", "");
+
+        pBox.clip();
+        // Outlier fences
+        pBox.line(fn.lowerFence, 1.5, fn.lowerFence, 8.5, bc.red, 1.4, [4, 4]);
+        pBox.line(fn.upperFence, 1.5, fn.upperFence, 8.5, bc.red, 1.4, [4, 4]);
+        pBox.label(fn.lowerFence, 9.1, "Lower Fence", { color: bc.red, font: "600 10.5px Inter, sans-serif" });
+        pBox.label(fn.upperFence, 9.1, "Upper Fence", { color: bc.red, font: "600 10.5px Inter, sans-serif" });
+
+        // Whiskers
+        pBox.line(fn.whiskerLow, 5, fn.q1, 5, bc.ink2, 2);
+        pBox.line(fn.q3, 5, fn.whiskerHigh, 5, bc.ink2, 2);
+        pBox.line(fn.whiskerLow, 3.6, fn.whiskerLow, 6.4, bc.ink2, 2);
+        pBox.line(fn.whiskerHigh, 3.6, fn.whiskerHigh, 6.4, bc.ink2, 2);
+
+        // Box Q1 -> Q3
+        pBox.rect(fn.q1, 3.2, fn.q3, 6.8, bc.acc + "33", bc.acc, 2.2);
+        // Median line
+        pBox.line(fn.med, 3.2, fn.med, 6.8, bc.acc, 3);
+        // Mean diamond
+        pBox.dot(mean, 5, 5.5, bc.ind, true);
+        pBox.label(mean, 2.1, `Mean ${Stats.fmt(mean, 1)}`, { color: bc.ind, font: "700 11px Inter, sans-serif" });
+        pBox.label(fn.med, 7.6, `Med ${Stats.fmt(fn.med, 1)}`, { color: bc.acc, font: "700 11px Inter, sans-serif" });
+
+        // Outliers marked with *
+        fn.outliers.forEach(o => {
+          pBox.dot(o, 5, 5.5, bc.red, true);
+          pBox.label(o, 6.7, `* ${Stats.fmt(o, 1)}`, { color: bc.red, font: "700 11.5px Inter, sans-serif" });
+        });
+        pBox.unclip();
+
+        $("descStats").innerHTML = `
+          <div class="stat-tile ind"><div class="st-l">Mean (x̄)</div><div class="st-v">${Stats.fmt(mean, 2)}</div><div class="st-s">Sensitive to outliers</div></div>
+          <div class="stat-tile"><div class="st-l">Median (Q₂)</div><div class="st-v">${Stats.fmt(fn.med, 2)}</div><div class="st-s">Robust center</div></div>
+          <div class="stat-tile"><div class="st-l">IQR (Q₃ − Q₁)</div><div class="st-v">${Stats.fmt(fn.iqr, 2)}</div><div class="st-s">Q₁=${Stats.fmt(fn.q1, 1)}, Q₃=${Stats.fmt(fn.q3, 1)}</div></div>
+          <div class="stat-tile ind"><div class="st-l">Sample SD (s)</div><div class="st-v">${Stats.fmt(sSd, 2)}</div><div class="st-s">s² = ${Stats.fmt(sVar, 2)}</div></div>
+          <div class="stat-tile"><div class="st-l">CV (%)</div><div class="st-v">${Stats.fmt(cv, 1)}%</div><div class="st-s">Mode: ${modes.length ? modes.join(", ") : "None"}</div></div>
+        `;
+
+        const outTxt = fn.outliers.length
+          ? `<span class="badge bad">${fn.outliers.length} Outlier(s) Detected: ${fn.outliers.join(", ")}</span>`
+          : `<span class="badge ok">No Outliers</span>`;
+        $("boxRead").innerHTML = `<strong>Five-Number Summary:</strong> Min = <b>${Stats.fmt(fn.min, 2)}</b> · $Q_1$ = <b>${Stats.fmt(fn.q1, 2)}</b> · Median = <b>${Stats.fmt(fn.med, 2)}</b> · $Q_3$ = <b>${Stats.fmt(fn.q3, 2)}</b> · Max = <b>${Stats.fmt(fn.max, 2)}</b><br><strong>Accepted Fences:</strong> $[${Stats.fmt(fn.lowerFence, 2)},\; ${Stats.fmt(fn.upperFence, 2)}]$ &nbsp; ${outTxt}`;
+        renderMath($("boxRead"));
+      }
+
+      function setPreset(arr, btnId) {
+        data = [...arr];
+        ["prHinges", "prOutlier", "prSkew"].forEach(id => $(id).classList.toggle("active", id === btnId));
+        buildChips();
+        drawAll();
+      }
+
+      $("hBins").addEventListener("input", drawAll);
+      $("hMode").addEventListener("change", drawAll);
+      $("btnAdd").addEventListener("click", () => { data.push(Math.round(Stats.mean(data))); buildChips(); drawAll(); });
+      $("btnRem").addEventListener("click", () => { if (data.length > 4) { data.pop(); buildChips(); drawAll(); } });
+      $("btnSort").addEventListener("click", () => { data.sort((a, b) => a - b); buildChips(); drawAll(); });
+      $("prHinges").addEventListener("click", () => setPreset(HINGES, "prHinges"));
+      $("prOutlier").addEventListener("click", () => setPreset([...HINGES, 155], "prOutlier"));
+      $("prSkew").addEventListener("click", () => setPreset(SKEW, "prSkew"));
+
+      buildChips();
+      drawAll();
+      onRedraw(drawAll);
+    })();
+  </script>
+</body>
+</html>
+

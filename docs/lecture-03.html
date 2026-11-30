@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 03: Probability — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 03 · Chance &amp; Uncertainty</div>
+    <h1>Probability</h1>
+    <p>Visualize union, intersection, mutual exclusivity, independence, sample-space conditioning, Total Probability, and Bayes' Theorem.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Core Probability Rules</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Addition Rule</div>
+          <div class="fc-math">$P(A \cup B) = P(A) + P(B) - P(A \cap B)$</div>
+          <div class="fc-note">If mutually exclusive ($A \cap B = \emptyset$), then $P(A \cap B) = 0$.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Conditional &amp; Independence</div>
+          <div class="fc-math">$P(A \mid B) = \dfrac{P(A \cap B)}{P(B)}$</div>
+          <div class="fc-note">Independent iff $P(A \cap B) = P(A)P(B)$, i.e. $P(A \mid B) = P(A)$.</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Bayes' Theorem</div>
+          <div class="fc-math">$P(B_i \mid A) = \dfrac{P(B_i)\,P(A \mid B_i)}{\sum_j P(B_j)\,P(A \mid B_j)}$</div>
+          <div class="fc-note">Updates prior belief $P(B_i)$ into posterior $P(B_i \mid A)$ after observing $A$.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Venn Diagram & Rules -->
+    <section class="card full">
+      <h2><span class="num">1</span>Interactive Venn Diagram &amp; Probability Rules</h2>
+      <p class="hint">Slide $P(A)$, $P(B)$, and the joint overlap $P(A \cap B)$ to check union, conditional probability, mutual exclusivity, and independence.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="vFresh">Freshman Profile (0.40, 0.65, 0.25)</button>
+        <button class="preset-btn" id="vCar">Used Car Lot AC &amp; CD (0.70, 0.40, 0.20)</button>
+        <button class="preset-btn" id="vIndep">Independent Events (0.50, 0.40, 0.20)</button>
+        <button class="preset-btn" id="vDisj">Mutually Exclusive (0.35, 0.40, 0)</button>
+      </div>
+      <canvas id="cvVenn" height="250"></canvas>
+      <div class="controls">
+        <label>$P(A)$ = <input id="pA" type="range" min="0.05" max="0.95" step="0.01" value="0.40"><span class="val" id="pAv">0.40</span></label>
+        <label>$P(B)$ = <input id="pB" type="range" min="0.05" max="0.95" step="0.01" value="0.65"><span class="val" id="pBv">0.65</span></label>
+        <label>$P(A \cap B)$ = <input id="pAB" type="range" min="0" max="0.95" step="0.01" value="0.25"><span class="val" id="pABv">0.25</span></label>
+      </div>
+      <div class="stats-grid" id="vennStats"></div>
+      <div class="readout" id="vennRead"></div>
+    </section>
+
+    <!-- Lab 2: Two-Dice Conditional Sample Space -->
+    <section class="card">
+      <h2><span class="num">2</span>Two-Dice Conditional Grid</h2>
+      <p class="hint">See how conditioning on event $B$ shrinks the $36$-outcome sample space $S$ down to just $B$.</p>
+      <div class="controls">
+        <label>Event $A$:
+          <select id="dEventA">
+            <option value="sum8" selected>Sum = 8 (Slide)</option>
+            <option value="sum9p">Sum ≥ 9</option>
+            <option value="double">Doubles (d₁ = d₂)</option>
+            <option value="evenSum">Sum is Even</option>
+          </select>
+        </label>
+        <label>Given $B$:
+          <select id="dEventB">
+            <option value="d1_3" selected>Die 1 = 3 (Slide)</option>
+            <option value="d1_ge4">Die 1 ≥ 4</option>
+            <option value="d1_even">Die 1 is Even</option>
+            <option value="all">None (Full S)</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="cvDice" height="290"></canvas>
+      <div class="readout ind" id="diceRead"></div>
+    </section>
+
+    <!-- Lab 3: Bayes' Theorem Visualizer -->
+    <section class="card">
+      <h2><span class="num">3</span>Bayes' Theorem &amp; Total Probability</h2>
+      <p class="hint">Adjust the prior $P(B_1)$ and likelihoods $P(A \mid B_1), P(A \mid B_2)$ to see how observing $A$ updates the posterior $P(B_1 \mid A)$.</p>
+      <div class="controls">
+        <label>Prior $P(B_1)$ = <input id="bPrior" type="range" min="0.05" max="0.95" step="0.01" value="0.20"><span class="val" id="bPriorV">0.20</span></label>
+        <label>$P(A \mid B_1)$ = <input id="bL1" type="range" min="0.01" max="0.99" step="0.01" value="0.90"><span class="val" id="bL1V">0.90</span></label>
+        <label>$P(A \mid B_2)$ = <input id="bL2" type="range" min="0.01" max="0.99" step="0.01" value="0.10"><span class="val" id="bL2V">0.10</span></label>
+      </div>
+      <canvas id="cvBayes" height="250"></canvas>
+      <div class="readout" id="bayesRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Venn Diagram ----
+      const pVenn = new Plot($("cvVenn"));
+      function drawVenn() {
+        let a = parseFloat($("pA").value);
+        let b = parseFloat($("pB").value);
+        const minAB = Math.max(0, +(a + b - 1).toFixed(2));
+        const maxAB = +Math.min(a, b).toFixed(2);
+        $("pAB").min = minAB;
+        $("pAB").max = maxAB;
+        let ab = Math.max(minAB, Math.min(maxAB, parseFloat($("pAB").value)));
+        $("pAB").value = ab;
+        $("pAv").textContent = a.toFixed(2);
+        $("pBv").textContent = b.toFixed(2);
+        $("pABv").textContent = ab.toFixed(2);
+
+        const union = a + b - ab;
+        const onlyA = a - ab, onlyB = b - ab, neither = 1 - union;
+        const pAgB = ab / b, pBgA = ab / a;
+        const isME = ab < 1e-6;
+        const isIndep = Math.abs(ab - a * b) < 0.008;
+
+        const col = pVenn.setup(0, 10, 0, 5, { l: 16, r: 16, t: 16, b: 16 });
+        const ctx = pVenn.ctx;
+        // Sample space box
+        pVenn.rect(0.3, 0.25, 9.7, 4.75, col.bg, col.line, 1.5);
+        pVenn.label(0.65, 4.35, "Sample Space S (P = 1)", { align: "left", color: col.muted, font: "700 11.5px Inter, sans-serif" });
+        pVenn.label(9.4, 0.6, `Neither: ${neither.toFixed(2)}`, { align: "right", color: col.muted, font: "600 11.5px Inter, sans-serif" });
+
+        const rA = 46 + a * 50;
+        const rB = 46 + b * 50;
+        const overlapRatio = Math.min(a, b) > 0 ? ab / Math.min(a, b) : 0;
+        const dist = (rA + rB) * (1 - 0.72 * overlapRatio) + (isME ? 14 : 0);
+        const cx = pVenn.W / 2, cy = pVenn.H / 2 + 4;
+        const xA = cx - dist / 2, xB = cx + dist / 2;
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(xA, cy, rA, 0, 2 * Math.PI);
+        ctx.fillStyle = col.acc + "33"; ctx.fill();
+        ctx.strokeStyle = col.acc; ctx.lineWidth = 2.4; ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(xB, cy, rB, 0, 2 * Math.PI);
+        ctx.fillStyle = col.ind + "33"; ctx.fill();
+        ctx.strokeStyle = col.ind; ctx.lineWidth = 2.4; ctx.stroke();
+
+        ctx.font = "700 13px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = col.acc;
+        ctx.fillText("A only", xA - rA * 0.32, cy - 6);
+        ctx.fillText(onlyA.toFixed(2), xA - rA * 0.32, cy + 12);
+
+        ctx.fillStyle = col.ind;
+        ctx.fillText("B only", xB + rB * 0.32, cy - 6);
+        ctx.fillText(onlyB.toFixed(2), xB + rB * 0.32, cy + 12);
+
+        if (!isME) {
+          ctx.fillStyle = col.ink;
+          ctx.fillText("A ∩ B", cx, cy - 6);
+          ctx.fillText(ab.toFixed(2), cx, cy + 12);
+        }
+        ctx.restore();
+
+        $("vennStats").innerHTML = `
+          <div class="stat-tile"><div class="st-l">P(A ∪ B)</div><div class="st-v">${union.toFixed(2)}</div><div class="st-s">At least one occurs</div></div>
+          <div class="stat-tile ind"><div class="st-l">P(A | B)</div><div class="st-v">${pAgB.toFixed(3)}</div><div class="st-s">P(A∩B) / P(B)</div></div>
+          <div class="stat-tile ind"><div class="st-l">P(B | A)</div><div class="st-v">${pBgA.toFixed(3)}</div><div class="st-s">P(A∩B) / P(A)</div></div>
+          <div class="stat-tile"><div class="st-l">P(A)·P(B)</div><div class="st-v">${(a * b).toFixed(3)}</div><div class="st-s">Compare to P(A∩B)=${ab.toFixed(2)}</div></div>
+        `;
+        $("vennRead").innerHTML = `
+          $P(A \\cup B) = ${a.toFixed(2)} + ${b.toFixed(2)} - ${ab.toFixed(2)} = \\mathbf{${union.toFixed(2)}}$ &nbsp;
+          ${isME ? '<span class="badge warn">Mutually Exclusive</span>' : '<span class="badge muted">Not Mutually Exclusive</span>'} &nbsp;
+          ${isIndep ? '<span class="badge ok">Independent (P(A∩B) ≈ P(A)P(B))</span>' : '<span class="badge muted">Dependent Events</span>'}
+        `;
+        renderMath($("vennRead"));
+      }
+
+      function setVenn(a, b, ab, id) {
+        ["vFresh", "vCar", "vIndep", "vDisj"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("pA").value = a; $("pB").value = b; $("pAB").min = 0; $("pAB").max = 1; $("pAB").value = ab;
+        drawVenn();
+      }
+      ["pA", "pB", "pAB"].forEach(id => $(id).addEventListener("input", drawVenn));
+      $("vFresh").addEventListener("click", () => setVenn(0.40, 0.65, 0.25, "vFresh"));
+      $("vCar").addEventListener("click", () => setVenn(0.70, 0.40, 0.20, "vCar"));
+      $("vIndep").addEventListener("click", () => setVenn(0.50, 0.40, 0.20, "vIndep"));
+      $("vDisj").addEventListener("click", () => setVenn(0.35, 0.40, 0.00, "vDisj"));
+
+      // ---- Lab 2: Two-Dice Conditional Grid ----
+      const pDice = new Plot($("cvDice"));
+      function testA(d1, d2, k) {
+        if (k === "sum8") return d1 + d2 === 8;
+        if (k === "sum9p") return d1 + d2 >= 9;
+        if (k === "double") return d1 === d2;
+        return (d1 + d2) % 2 === 0;
+      }
+      function testB(d1, d2, k) {
+        if (k === "d1_3") return d1 === 3;
+        if (k === "d1_ge4") return d1 >= 4;
+        if (k === "d1_even") return d1 % 2 === 0;
+        return true;
+      }
+      function drawDice() {
+        const kA = $("dEventA").value, kB = $("dEventB").value;
+        const col = pDice.setup(0.5, 6.5, 0.5, 6.5, { l: 44, r: 16, t: 16, b: 36 });
+        pDice.axes([1,2,3,4,5,6], [1,2,3,4,5,6], "Die 1", "Die 2", { xfmt: v => String(v), yfmt: v => String(v) });
+        let nB = 0, nAB = 0, nA = 0;
+        for (let d1 = 1; d1 <= 6; d1++) {
+          for (let d2 = 1; d2 <= 6; d2++) {
+            const inA = testA(d1, d2, kA);
+            const inB = testB(d1, d2, kB);
+            if (inA) nA++;
+            if (inB) nB++;
+            if (inA && inB) nAB++;
+            const fill = (inA && inB) ? col.acc : (inB ? col.ind + "30" : (inA ? col.amber + "25" : col.bg));
+            const stroke = (inA && inB) ? col.acc : (inB ? col.ind : col.line);
+            pDice.rect(d1 - 0.43, d2 - 0.43, d1 + 0.43, d2 + 0.43, fill, stroke, inB ? 1.8 : 1);
+            pDice.label(d1, d2, `${d1},${d2}`, {
+              color: (inA && inB) ? "#fff" : (inB ? col.ink : col.muted),
+              font: (inA && inB) ? "700 11px Inter, sans-serif" : "500 10.5px Inter, sans-serif",
+              dy: 4
+            });
+          }
+        }
+        $("diceRead").innerHTML = `
+          Unconditional $P(A) = \\dfrac{${nA}}{36} = ${Stats.fmt(nA / 36, 4)}$<br>
+          <strong>Conditioned on $B$:</strong> $P(A \\mid B) = \\dfrac{|A \\cap B|}{|B|} = \\dfrac{${nAB}}{${nB}} = \\mathbf{${Stats.fmt(nAB / nB, 4)}}$
+        `;
+        renderMath($("diceRead"));
+      }
+      $("dEventA").addEventListener("change", drawDice);
+      $("dEventB").addEventListener("change", drawDice);
+
+      // ---- Lab 3: Bayes' Theorem Mosaic ----
+      const pBayes = new Plot($("cvBayes"));
+      function drawBayes() {
+        const pb1 = parseFloat($("bPrior").value);
+        const pb2 = 1 - pb1;
+        const l1 = parseFloat($("bL1").value);
+        const l2 = parseFloat($("bL2").value);
+        $("bPriorV").textContent = pb1.toFixed(2);
+        $("bL1V").textContent = l1.toFixed(2);
+        $("bL2V").textContent = l2.toFixed(2);
+
+        const j1 = pb1 * l1, j2 = pb2 * l2;
+        const pA = j1 + j2;
+        const post1 = j1 / pA, post2 = j2 / pA;
+
+        const col = pBayes.setup(0, 1, 0, 1, { l: 46, r: 16, t: 22, b: 36 });
+        pBayes.axes([0, 0.25, 0.5, 0.75, 1], [0, 0.25, 0.5, 0.75, 1], "Prior Partition P(B₁) vs P(B₂)", "Likelihood P(A | Bᵢ)");
+        // B1 column
+        pBayes.rect(0, 0, pb1, 1, col.acc + "18", col.acc, 1.4);
+        pBayes.rect(0, 0, pb1, l1, col.acc + "aa", col.acc, 1.8);
+        // B2 column
+        pBayes.rect(pb1, 0, 1, 1, col.ind + "18", col.ind, 1.4);
+        pBayes.rect(pb1, 0, 1, l2, col.ind + "aa", col.ind, 1.8);
+
+        if (pb1 > 0.14) pBayes.label(pb1 / 2, Math.max(0.08, l1 / 2), `B₁∩A\n${j1.toFixed(3)}`, { color: "#fff", font: "700 11.5px Inter, sans-serif" });
+        if (pb2 > 0.14) pBayes.label(pb1 + pb2 / 2, Math.max(0.08, l2 / 2), `B₂∩A\n${j2.toFixed(3)}`, { color: "#fff", font: "700 11.5px Inter, sans-serif" });
+
+        $("bayesRead").innerHTML = `
+          <strong>Total Probability:</strong> $P(A) = ${j1.toFixed(3)} + ${j2.toFixed(3)} = \\mathbf{${pA.toFixed(4)}}$<br>
+          <strong>Posterior:</strong> $P(B_1 \\mid A) = \\dfrac{${j1.toFixed(3)}}{${pA.toFixed(3)}} = \\mathbf{${(post1 * 100).toFixed(1)}\\%}$ · $P(B_2 \\mid A) = \\mathbf{${(post2 * 100).toFixed(1)}\\%}$
+        `;
+        renderMath($("bayesRead"));
+      }
+      ["bPrior", "bL1", "bL2"].forEach(id => $(id).addEventListener("input", drawBayes));
+
+      drawVenn();
+      drawDice();
+      drawBayes();
+      onRedraw(() => { drawVenn(); drawDice(); drawBayes(); });
+    })();
+  </script>
+</body>
+</html>
+

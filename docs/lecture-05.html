@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 05: Continuous Probability Distributions — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 05 · Continuous Distributions</div>
+    <h1>Continuous Probability Distributions</h1>
+    <p>Shade areas under Uniform, Exponential, and Normal PDFs, link $X \sim N(\mu, \sigma^2)$ to Standard Normal $Z \sim N(0,1)$, and see why $\pm 0.5$ continuity corrections matter.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Continuous PDFs &amp; Standardization</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Uniform $U(a, b)$</div>
+          <div class="fc-math">$f(x)=\dfrac{1}{b-a},\quad E(X)=\dfrac{a+b}{2},\; V(X)=\dfrac{(b-a)^2}{12}$</div>
+          <div class="fc-note">Constant density over $[a,b]$; $P(X=c) = 0$ for any single point.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Exponential $\text{Exp}(\lambda)$</div>
+          <div class="fc-math">$f(x)=\lambda e^{-\lambda x},\quad E(X)=\dfrac{1}{\lambda},\; V(X)=\dfrac{1}{\lambda^2}$</div>
+          <div class="fc-note">Models waiting times between events (queues, equipment lifetime).</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Normal &amp; Z-Score</div>
+          <div class="fc-math">$Z = \dfrac{X - \mu}{\sigma} \sim N(0, 1)$</div>
+          <div class="fc-note">Approximates $\text{Bin}(n,p)$ ($np, nq > 5$) and $\text{Pois}(\lambda)$ ($\lambda > 20$) with $\pm 0.5$ correction.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Uniform & Exponential Area Shader -->
+    <section class="card full">
+      <h2><span class="num">1</span>Uniform &amp; Exponential PDF Area Shader</h2>
+      <p class="hint">Probability equals the shaded area $\int_{x_1}^{x_2} f(x)\,dx$. Switch between Uniform and Exponential distributions and drag the interval endpoints.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="ueElev">Elevator Arrival U(0, 50), X ≤ 30</button>
+        <button class="preset-btn" id="ueGen1">Generator Lifetime Exp(mean=160), X &lt; 40</button>
+        <button class="preset-btn" id="ueGen2">Generator Lifetime Exp(mean=160), 60 &lt; X &lt; 120</button>
+      </div>
+      <div class="controls">
+        <label>Distribution:
+          <select id="ueType">
+            <option value="unif" selected>Uniform U(a, b)</option>
+            <option value="exp">Exponential (mean = 1/λ)</option>
+          </select>
+        </label>
+        <label id="lblA">$a$ = <input id="ueA" type="range" min="0" max="40" step="1" value="0"><span class="val" id="ueAv">0</span></label>
+        <label id="lblB">$b$ = <input id="ueB" type="range" min="10" max="100" step="5" value="50"><span class="val" id="ueBv">50</span></label>
+        <label id="lblMean" style="display:none;">Mean $1/\lambda$ = <input id="ueMean" type="range" min="10" max="250" step="5" value="160"><span class="val" id="ueMeanV">160</span></label>
+        <label>$x_1$ = <input id="ueX1" type="range" min="0" max="250" step="1" value="0"><span class="val" id="ueX1v">0</span></label>
+        <label>$x_2$ = <input id="ueX2" type="range" min="0" max="250" step="1" value="30"><span class="val" id="ueX2v">30</span></label>
+      </div>
+      <canvas id="cvUE" height="250"></canvas>
+      <div class="readout" id="ueRead"></div>
+    </section>
+
+    <!-- Lab 2: Normal & Standard Normal Z Mirror -->
+    <section class="card full">
+      <h2><span class="num">2</span>Normal $N(\mu, \sigma^2)$ &amp; Standard Normal $Z$ Mirror</h2>
+      <p class="hint">Watch how shifting $\mu$ or scaling $\sigma$ changes $X$ on the left while the standardized area on $Z \sim N(0,1)$ on the right stays <strong>identically equal</strong>!</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="nFCS">FCS Metro Marks N(45, 22²), X ≥ 60</button>
+        <button class="preset-btn" id="nEx2">Slide Ex 2: N(5, 4), −2.5 &lt; X &lt; 1.13</button>
+        <button class="preset-btn" id="nEx1">Slide Ex 1: Z ≥ 1.13</button>
+      </div>
+      <div class="controls">
+        <label>$\mu$ = <input id="nMu" type="range" min="-10" max="80" step="1" value="45"><span class="val" id="nMuv">45</span></label>
+        <label>$\sigma$ = <input id="nSd" type="range" min="1" max="30" step="0.5" value="22"><span class="val" id="nSdv">22</span></label>
+        <label>$x_1$ = <input id="nX1" type="number" step="0.01" value="60" style="width:78px;"></label>
+        <label>$x_2$ = <input id="nX2" type="number" step="0.01" value="140" style="width:78px;"></label>
+      </div>
+      <div class="dual-canvas">
+        <canvas id="cvNormX" height="250"></canvas>
+        <canvas id="cvNormZ" height="250"></canvas>
+      </div>
+      <div class="readout ind" id="normRead"></div>
+    </section>
+
+    <!-- Lab 3: Continuity Correction (+/- 0.5) -->
+    <section class="card full">
+      <h2><span class="num">3</span>Normal Approximation &amp; Continuity Correction ($\pm 0.5$)</h2>
+      <p class="hint">When approximating a discrete bar centered at integer $k$ with a continuous Normal curve, the bar spans $[k - 0.5,\, k + 0.5]$. Toggle continuity correction to see the exact accuracy gain!</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="ccTires">1,600 Tires (p=0.08, X ≤ 150)</button>
+        <button class="preset-btn" id="ccQuake">Memphis Earthquakes (Pois λ=22.5, X ≥ 25)</button>
+        <button class="preset-btn" id="ccSmall">Small Bin(25, 0.4), X ≤ 10</button>
+      </div>
+      <div class="controls">
+        <label><input id="ccToggle" type="checkbox" checked> Apply $\pm 0.5$ Continuity Correction</label>
+        <label>Cutoff $a$ = <input id="ccA" type="range" min="0" max="200" step="1" value="150"><span class="val" id="ccAv">150</span></label>
+        <label>Tail:
+          <select id="ccDir">
+            <option value="le" selected>P(X ≤ a)</option>
+            <option value="ge">P(X ≥ a)</option>
+          </select>
+        </label>
+      </div>
+      <canvas id="cvCC" height="250"></canvas>
+      <div class="readout" id="ccRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Uniform & Exponential ----
+      const pUE = new Plot($("cvUE"));
+      function drawUE() {
+        const type = $("ueType").value;
+        $("lblA").style.display = type === "unif" ? "flex" : "none";
+        $("lblB").style.display = type === "unif" ? "flex" : "none";
+        $("lblMean").style.display = type === "exp" ? "flex" : "none";
+
+        let x1 = parseFloat($("ueX1").value), x2 = parseFloat($("ueX2").value);
+        if (x1 > x2) { x2 = x1; $("ueX2").value = x2; }
+        $("ueX1v").textContent = x1; $("ueX2v").textContent = x2;
+
+        if (type === "unif") {
+          let a = parseFloat($("ueA").value), b = parseFloat($("ueB").value);
+          if (b <= a + 2) { b = a + 5; $("ueB").value = b; }
+          $("ueAv").textContent = a; $("ueBv").textContent = b;
+          const h = 1 / (b - a);
+          const col = pUE.setup(Math.max(-5, a - (b - a) * 0.2), b + (b - a) * 0.2, 0, h * 1.35);
+          pUE.axes(plotRange(0, Math.ceil(b + 10), Math.max(5, Math.round((b - a) / 5))), plotRange(0, h * 1.3, h / 2), "x", "f(x)");
+          pUE.clip();
+          const s1 = Math.max(a, x1), s2 = Math.min(b, x2);
+          if (s2 > s1) pUE.rect(s1, 0, s2, h, col.acc + "44", null);
+          pUE.line(a, 0, a, h, col.acc, 2.2);
+          pUE.line(a, h, b, h, col.acc, 2.6);
+          pUE.line(b, h, b, 0, col.acc, 2.2);
+          pUE.unclip();
+          const prob = Stats.unifCDF(x2, a, b) - Stats.unifCDF(x1, a, b);
+          $("ueRead").innerHTML = `$X \\sim U(${a}, ${b})$ · $E(X) = ${Stats.fmt((a + b) / 2, 2)}$ · $\\text{Var}(X) = ${Stats.fmt((b - a) ** 2 / 12, 2)}$<br><strong>Shaded Area:</strong> $P(${x1} < X < ${x2}) = \\mathbf{${Stats.fmt(prob, 4)}}$ (${(prob * 100).toFixed(2)}%)`;
+        } else {
+          const mean = parseFloat($("ueMean").value);
+          $("ueMeanV").textContent = mean;
+          const lam = 1 / mean;
+          const xmax = Math.max(mean * 3.2, x2 + 20);
+          const col = pUE.setup(0, xmax, 0, lam * 1.2);
+          pUE.axes(plotRange(0, xmax, Math.max(20, Math.round(xmax / 6 / 10) * 10)), plotRange(0, lam * 1.15, lam / 3), "x (time)", "f(x)", { yfmt: v => Stats.fmt(v, 4) });
+          pUE.clip();
+          const f = x => Stats.expPDF(x, lam);
+          pUE.shade(f, Math.max(0, x1), Math.min(xmax, x2), col.acc + "44");
+          pUE.curve(f, 0, xmax, col.acc, 2.6);
+          pUE.unclip();
+          const prob = Stats.expCDF(x2, lam) - Stats.expCDF(x1, lam);
+          $("ueRead").innerHTML = `$X \\sim \\text{Exp}(\\lambda = 1/${mean} = ${Stats.fmt(lam, 5)})$ · $E(X) = ${mean}$ · $\\text{SD} = ${mean}$<br><strong>Shaded Area:</strong> $P(${x1} < X < ${x2}) = e^{-\\lambda(${x1})} - e^{-\\lambda(${x2})} = \\mathbf{${Stats.fmt(prob, 4)}}$ (${(prob * 100).toFixed(2)}%)`;
+        }
+        renderMath($("ueRead"));
+      }
+      ["ueType", "ueA", "ueB", "ueMean", "ueX1", "ueX2"].forEach(id => $(id).addEventListener("input", drawUE));
+      $("ueElev").addEventListener("click", () => {
+        ["ueElev", "ueGen1", "ueGen2"].forEach(k => $(k).classList.toggle("active", k === "ueElev"));
+        $("ueType").value = "unif"; $("ueA").value = 0; $("ueB").value = 50; $("ueX1").value = 0; $("ueX2").value = 30; drawUE();
+      });
+      $("ueGen1").addEventListener("click", () => {
+        ["ueElev", "ueGen1", "ueGen2"].forEach(k => $(k).classList.toggle("active", k === "ueGen1"));
+        $("ueType").value = "exp"; $("ueMean").value = 160; $("ueX1").value = 0; $("ueX2").value = 40; drawUE();
+      });
+      $("ueGen2").addEventListener("click", () => {
+        ["ueElev", "ueGen1", "ueGen2"].forEach(k => $(k).classList.toggle("active", k === "ueGen2"));
+        $("ueType").value = "exp"; $("ueMean").value = 160; $("ueX1").value = 60; $("ueX2").value = 120; drawUE();
+      });
+
+      // ---- Lab 2: Normal & Z Mirror ----
+      const pNX = new Plot($("cvNormX"));
+      const pNZ = new Plot($("cvNormZ"));
+      function drawNorm() {
+        const mu = parseFloat($("nMu").value), sd = parseFloat($("nSd").value);
+        $("nMuv").textContent = mu; $("nSdv").textContent = sd;
+        let x1 = parseFloat($("nX1").value), x2 = parseFloat($("nX2").value);
+        if (!isFinite(x1)) x1 = mu - sd;
+        if (!isFinite(x2)) x2 = mu + sd;
+        if (x1 > x2) [x1, x2] = [x2, x1];
+
+        const z1 = (x1 - mu) / sd, z2 = (x2 - mu) / sd;
+        const prob = Stats.normCDF(z2) - Stats.normCDF(z1);
+
+        const xmin = mu - 4 * sd, xmax = mu + 4 * sd;
+        const ymaxX = Stats.normPDF(mu, mu, sd) * 1.18;
+        const col = pNX.setup(xmin, xmax, 0, ymaxX);
+        pNX.axes(plotRange(mu - 3 * sd, mu + 3 * sd, sd), [], `X ~ N(${mu}, ${sd}²)`, "f(x)");
+        pNX.clip();
+        const fx = x => Stats.normPDF(x, mu, sd);
+        pNX.shade(fx, Math.max(xmin, x1), Math.min(xmax, x2), col.acc + "44");
+        pNX.curve(fx, xmin, xmax, col.acc, 2.5);
+        pNX.line(mu, 0, mu, ymaxX, col.muted, 1.2, [4, 4]);
+        pNX.unclip();
+
+        const ymaxZ = Stats.normPDF(0, 0, 1) * 1.18;
+        const col2 = pNZ.setup(-4, 4, 0, ymaxZ);
+        pNZ.axes([-3, -2, -1, 0, 1, 2, 3], [], "Z ~ N(0, 1)", "φ(z)");
+        pNZ.clip();
+        const fz = z => Stats.normPDF(z, 0, 1);
+        pNZ.shade(fz, Math.max(-4, z1), Math.min(4, z2), col2.ind + "44");
+        pNZ.curve(fz, -4, 4, col2.ind, 2.5);
+        pNZ.line(0, 0, 0, ymaxZ, col2.muted, 1.2, [4, 4]);
+        pNZ.unclip();
+
+        $("normRead").innerHTML = `
+          <strong>Standardization:</strong> $z_1 = \\dfrac{${Stats.fmt(x1, 2)} - ${mu}}{${sd}} = \\mathbf{${Stats.fmt(z1, 3)}}$ · $z_2 = \\dfrac{${Stats.fmt(x2, 2)} - ${mu}}{${sd}} = \\mathbf{${Stats.fmt(z2, 3)}}$<br>
+          <strong>Exact Probability:</strong> $P(${Stats.fmt(x1, 2)} < X < ${Stats.fmt(x2, 2)}) = P(${Stats.fmt(z1, 3)} < Z < ${Stats.fmt(z2, 3)}) = \\mathbf{${Stats.fmt(prob, 5)}}$ (${(prob * 100).toFixed(2)}%)
+        `;
+        renderMath($("normRead"));
+      }
+      function setNorm(mu, sd, x1, x2, id) {
+        ["nFCS", "nEx2", "nEx1"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("nMu").value = mu; $("nSd").value = sd; $("nX1").value = x1; $("nX2").value = x2;
+        drawNorm();
+      }
+      ["nMu", "nSd", "nX1", "nX2"].forEach(id => $(id).addEventListener("input", drawNorm));
+      $("nFCS").addEventListener("click", () => setNorm(45, 22, 60, 140, "nFCS"));
+      $("nEx2").addEventListener("click", () => setNorm(5, 2, -2.5, 1.13, "nEx2"));
+      $("nEx1").addEventListener("click", () => setNorm(0, 1, 1.13, 5, "nEx1"));
+
+      // ---- Lab 3: Continuity Correction ----
+      let ccCfg = { kind: "binom", n: 1600, p: 0.08, lam: 22.5 };
+      const pCC = new Plot($("cvCC"));
+      function drawCC() {
+        const useCC = $("ccToggle").checked;
+        const a = parseInt($("ccA").value, 10);
+        const dir = $("ccDir").value;
+        $("ccAv").textContent = a;
+
+        const mu = ccCfg.kind === "binom" ? ccCfg.n * ccCfg.p : ccCfg.lam;
+        const sd = ccCfg.kind === "binom" ? Math.sqrt(ccCfg.n * ccCfg.p * (1 - ccCfg.p)) : Math.sqrt(ccCfg.lam);
+        const kMin = Math.max(0, Math.floor(mu - 3.6 * sd));
+        const kMax = Math.ceil(mu + 3.6 * sd);
+        const ymax = Stats.normPDF(mu, mu, sd) * 1.25;
+
+        const col = pCC.setup(kMin - 0.6, kMax + 0.6, 0, ymax);
+        const step = Math.max(1, Math.round((kMax - kMin) / 10));
+        pCC.axes(plotRange(kMin, kMax, step), [], "Discrete k vs Normal Y", "Probability / Density", { xfmt: v => String(v) });
+        pCC.clip();
+
+        for (let k = kMin; k <= kMax; k++) {
+          const pk = ccCfg.kind === "binom" ? Stats.binomPMF(k, ccCfg.n, ccCfg.p) : Stats.poisPMF(k, ccCfg.lam);
+          const inTail = dir === "le" ? k <= a : k >= a;
+          pCC.rect(k - 0.45, 0, k + 0.45, pk, inTail ? col.acc + "55" : col.line + "55", inTail ? col.acc : col.line, 1);
+        }
+
+        const cut = useCC ? (dir === "le" ? a + 0.5 : a - 0.5) : a;
+        const fn = x => Stats.normPDF(x, mu, sd);
+        if (dir === "le") pCC.shade(fn, kMin - 1, Math.min(kMax + 1, cut), col.ind + "33");
+        else pCC.shade(fn, Math.max(kMin - 1, cut), kMax + 1, col.ind + "33");
+        pCC.curve(fn, kMin - 1, kMax + 1, col.ind, 2.4);
+        pCC.line(cut, 0, cut, ymax, col.red, 2, [5, 4]);
+        pCC.unclip();
+
+        const exact = ccCfg.kind === "binom"
+          ? (dir === "le" ? Stats.binomCDF(a, ccCfg.n, ccCfg.p) : 1 - Stats.binomCDF(a - 1, ccCfg.n, ccCfg.p))
+          : (dir === "le" ? Stats.poisCDF(a, ccCfg.lam) : 1 - Stats.poisCDF(a - 1, ccCfg.lam));
+        const approx = dir === "le" ? Stats.normCDF(cut, mu, sd) : 1 - Stats.normCDF(cut, mu, sd);
+        const err = Math.abs(approx - exact);
+
+        const distLbl = ccCfg.kind === "binom" ? `\\text{Bin}(${ccCfg.n}, ${ccCfg.p})` : `\\text{Pois}(${ccCfg.lam})`;
+        const sym = dir === "le" ? "\\le" : "\\ge";
+        $("ccRead").innerHTML = `
+          $${distLbl} \\approx N(${Stats.fmt(mu, 2)}, ${Stats.fmt(sd * sd, 2)})$ · Normal cutoff = <b>${Stats.fmt(cut, 1)}</b> (${useCC ? "with $\\pm 0.5$ correction" : "no correction"})<br>
+          Exact $P(X ${sym} ${a}) = \\mathbf{${Stats.fmt(exact, 5)}}$ · Normal Approx = <b>${Stats.fmt(approx, 5)}</b> · Absolute Error = <b>${Stats.fmt(err, 5)}</b>
+        `;
+        renderMath($("ccRead"));
+      }
+      function setCC(cfg, a, dir, id) {
+        ["ccTires", "ccQuake", "ccSmall"].forEach(k => $(k).classList.toggle("active", k === id));
+        ccCfg = cfg;
+        const mu = cfg.kind === "binom" ? cfg.n * cfg.p : cfg.lam;
+        const sd = cfg.kind === "binom" ? Math.sqrt(cfg.n * cfg.p * (1 - cfg.p)) : Math.sqrt(cfg.lam);
+        $("ccA").min = Math.max(0, Math.floor(mu - 3 * sd));
+        $("ccA").max = Math.ceil(mu + 3 * sd);
+        $("ccA").value = a; $("ccDir").value = dir;
+        drawCC();
+      }
+      ["ccToggle", "ccA", "ccDir"].forEach(id => $(id).addEventListener("input", drawCC));
+      $("ccTires").addEventListener("click", () => setCC({ kind: "binom", n: 1600, p: 0.08 }, 150, "le", "ccTires"));
+      $("ccQuake").addEventListener("click", () => setCC({ kind: "pois", lam: 22.5 }, 25, "ge", "ccQuake"));
+      $("ccSmall").addEventListener("click", () => setCC({ kind: "binom", n: 25, p: 0.4 }, 10, "le", "ccSmall"));
+
+      drawUE();
+      drawNorm();
+      setCC({ kind: "binom", n: 1600, p: 0.08 }, 150, "le", "ccTires");
+      onRedraw(() => { drawUE(); drawNorm(); drawCC(); });
+    })();
+  </script>
+</body>
+</html>
+

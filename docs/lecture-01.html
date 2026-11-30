@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 01: Introduction to Statistics — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 01 · Foundations</div>
+    <h1>Introduction to Statistics</h1>
+    <p>Contrast populations with samples, parameters with statistics, and explore how variable types and measurement scales determine which statistical methods apply.</p>
+  </header>
+
+  <main>
+    <!-- Concept Strip -->
+    <section class="card full">
+      <h2><span class="num">Key</span>Core Terminologies &amp; Notation</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Population Parameter (Fixed)</div>
+          <div class="fc-math">$\mu,\; \sigma^2,\; P$</div>
+          <div class="fc-note">Summary of the entire population ($N$). Collecting all $N$ units is a <strong>census</strong>.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Sample Statistic (Varies)</div>
+          <div class="fc-math">$\bar{x},\; s^2,\; p$</div>
+          <div class="fc-note">Summary of a subset ($n$). Collecting a subset is a <strong>sample survey</strong>.</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Qualitative (Categorical)</div>
+          <div class="fc-math">$\text{Nominal} \quad|\quad \text{Ordinal}$</div>
+          <div class="fc-note">Nominal has no natural order (Hair color); Ordinal is ordered (Satisfaction rating).</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Quantitative (Numerical)</div>
+          <div class="fc-math">$\text{Discrete} \quad|\quad \text{Continuous}$</div>
+          <div class="fc-note">Discrete is counted (children); Continuous is measured on a range (temperature, weight).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Population vs Sample Simulator -->
+    <section class="card full">
+      <h2><span class="num">1</span>Population vs. Sample Simulator</h2>
+      <p class="hint">Each dot represents one of $N = 100$ first-year SLIIT students (weight in kg). Draw random samples of size $n$ and watch the sample statistic $\bar{x}$ fluctuate around the fixed population parameter $\mu$.</p>
+      <div class="presets">
+        <span class="presets-label">Presets:</span>
+        <button class="preset-btn active" id="pSLIIT">SLIIT 1st-Year Weights (Slide)</button>
+        <button class="preset-btn" id="pSkew">Skewed Exam Scores</button>
+      </div>
+      <div class="controls">
+        <label>Sample size $n$ = <input id="sN" type="range" min="5" max="50" step="5" value="15"><span class="val" id="sNv">15</span></label>
+        <button class="btn primary" id="btnDraw">Draw Random Sample</button>
+        <button class="btn secondary" id="btnCensus">Take Census ($n = N$)</button>
+        <button class="btn" id="btnResetPop">Reset History</button>
+      </div>
+      <div class="dual-canvas">
+        <canvas id="cvPop" height="270"></canvas>
+        <canvas id="cvHist" height="270"></canvas>
+      </div>
+      <div class="stats-grid" id="popStats"></div>
+      <div class="readout" id="popRead"></div>
+    </section>
+
+    <!-- Lab 2: Variable & Measurement Scale Explorer -->
+    <section class="card full">
+      <h2><span class="num">2</span>Variable Types &amp; Measurement Scales Sandbox</h2>
+      <p class="hint">Click any real-world variable from the IT2120 slides to see its classification, measurement scale, and why <strong>Interval</strong> (arbitrary zero, e.g. °C) differs from <strong>Ratio</strong> (true zero, e.g. Kelvin / Weight).</p>
+      <div class="presets" id="varChips"></div>
+      <div class="readout ind" id="varDetail"></div>
+
+      <h3 style="margin:18px 0 6px;font-size:16px;">Interval vs. Ratio Interactive Proof (Temperature: °C vs. Kelvin)</h3>
+      <p class="hint">Adjust two temperatures in °C. Notice the <em>difference</em> is identical on both scales, but the <em>ratio</em> only makes physical sense on the Ratio scale (Kelvin, where $0\text{ K}$ = absence of thermal energy).</p>
+      <div class="controls">
+        <label>$T_1$ (°C) = <input id="t1" type="range" min="1" max="50" step="1" value="20"><span class="val" id="t1v">20</span></label>
+        <label>$T_2$ (°C) = <input id="t2" type="range" min="1" max="100" step="1" value="40"><span class="val" id="t2v">40</span></label>
+      </div>
+      <div class="readout" id="scaleRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Population vs Sample ----
+      let pop = [];
+      let sampleIdx = new Set();
+      let history = [];
+      let mode = "sliit";
+
+      function genPop(type) {
+        mode = type;
+        pop = [];
+        for (let i = 0; i < 100; i++) {
+          let v;
+          if (type === "sliit") {
+            v = Math.round((62 + Stats.randNorm(0, 9.5)) * 10) / 10;
+            v = Math.max(40, Math.min(95, v));
+          } else {
+            v = Math.round((35 + Stats.randExp(1 / 25)) * 10) / 10;
+            v = Math.max(15, Math.min(100, v));
+          }
+          pop.push(v);
+        }
+        history = [];
+        drawSample(parseInt($("sN").value, 10));
+      }
+
+      function drawSample(n) {
+        sampleIdx = new Set();
+        if (n >= pop.length) {
+          for (let i = 0; i < pop.length; i++) sampleIdx.add(i);
+        } else {
+          while (sampleIdx.size < n) {
+            sampleIdx.add(Math.floor(Math.random() * pop.length));
+          }
+        }
+        const vals = [...sampleIdx].map(i => pop[i]);
+        history.push(Stats.mean(vals));
+        if (history.length > 30) history.shift();
+        renderPop();
+      }
+
+      const pPop = new Plot($("cvPop"));
+      const pHist = new Plot($("cvHist"));
+
+      function renderPop() {
+        const col = pPop.setup(0, 10, 0, 10, { l: 20, r: 20, t: 30, b: 22 });
+        const ctx = pPop.ctx;
+        ctx.font = "700 12.5px Inter, sans-serif";
+        ctx.fillStyle = col.ink2;
+        ctx.textAlign = "center";
+        ctx.fillText(`Population Grid (N = 100) · Highlighted = Sample (n = ${sampleIdx.size})`, pPop.W / 2, 18);
+
+        const mu = Stats.mean(pop);
+        const popSd = Stats.sd(pop, false);
+        const samp = [...sampleIdx].map(i => pop[i]);
+        const xbar = Stats.mean(samp);
+        const sSd = Stats.sd(samp, sampleIdx.size < pop.length);
+
+        for (let i = 0; i < 100; i++) {
+          const r = Math.floor(i / 10), c = i % 10;
+          const x = c + 0.5, y = 9.5 - r;
+          const inS = sampleIdx.has(i);
+          pPop.dot(x, y, inS ? 9 : 6, inS ? col.acc : col.line, inS);
+          if (inS) {
+            ctx.font = "700 8.5px Inter, sans-serif";
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.fillText(Math.round(pop[i]), pPop.X(x), pPop.Y(y) + 3);
+          }
+        }
+
+        // Right chart: history of sample means vs true mu
+        const ymin = Math.min(mu - 1.6 * popSd, ...history) - 1;
+        const ymax = Math.max(mu + 1.6 * popSd, ...history) + 1;
+        pHist.setup(0, 31, ymin, ymax, { l: 50, r: 18, t: 28, b: 38 });
+        pHist.axes(plotRange(5, 30, 5), plotRange(Math.ceil(ymin), Math.floor(ymax), Math.max(2, Math.round((ymax - ymin) / 5))), "Sample Draw #", mode === "sliit" ? "Mean Weight (kg)" : "Mean Score");
+        pHist.clip();
+        pHist.line(0, mu, 31, mu, col.ind, 2.2, [6, 4]);
+        history.forEach((m, idx) => {
+          const isLast = idx === history.length - 1;
+          pHist.line(idx + 1, mu, idx + 1, m, col.acc2, 1.5);
+          pHist.dot(idx + 1, m, isLast ? 6.5 : 4.2, isLast ? col.acc : col.acc2, isLast);
+        });
+        pHist.unclip();
+        pHist.label(29.5, mu, `True μ = ${Stats.fmt(mu, 2)}`, { color: col.ind, align: "right", dy: -7 });
+
+        const unit = mode === "sliit" ? " kg" : " pts";
+        $("popStats").innerHTML = `
+          <div class="stat-tile ind"><div class="st-l">Pop. Mean (μ)</div><div class="st-v">${Stats.fmt(mu, 2)}</div><div class="st-s">Fixed parameter (${unit.trim()})</div></div>
+          <div class="stat-tile"><div class="st-l">Sample Mean (x̄)</div><div class="st-v">${Stats.fmt(xbar, 2)}</div><div class="st-s">Statistic (n = ${sampleIdx.size})</div></div>
+          <div class="stat-tile ind"><div class="st-l">Pop. SD (σ)</div><div class="st-v">${Stats.fmt(popSd, 2)}</div><div class="st-s">True spread</div></div>
+          <div class="stat-tile"><div class="st-l">Sample SD (s)</div><div class="st-v">${Stats.fmt(sSd, 2)}</div><div class="st-s">Sampling error: ${Stats.fmt(xbar - mu, 2)}</div></div>
+        `;
+        const isCensus = sampleIdx.size === pop.length;
+        $("popRead").innerHTML = isCensus
+          ? `<strong>Census Complete ($n = N = 100$):</strong> Sampling error is <b>0</b> because every member of the population was measured ($\\bar{x} = \\mu = ${Stats.fmt(mu, 2)}$).`
+          : `<strong>Sample Survey ($n = ${sampleIdx.size}$):</strong> Your sample mean $\\bar{x} = ${Stats.fmt(xbar, 2)}$ differs from the true population mean $\\mu = ${Stats.fmt(mu, 2)}$ by <b>${Stats.fmt(xbar - mu, 2)}${unit}</b>. Click <em>Draw Random Sample</em> again to see $\\bar{x}$ vary while $\\mu$ stays fixed!`;
+        renderMath($("popRead"));
+      }
+
+      $("sN").addEventListener("input", () => { $("sNv").textContent = $("sN").value; drawSample(parseInt($("sN").value, 10)); });
+      $("btnDraw").addEventListener("click", () => drawSample(parseInt($("sN").value, 10)));
+      $("btnCensus").addEventListener("click", () => drawSample(pop.length));
+      $("btnResetPop").addEventListener("click", () => { history = []; drawSample(parseInt($("sN").value, 10)); });
+      $("pSLIIT").addEventListener("click", () => { $("pSLIIT").classList.add("active"); $("pSkew").classList.remove("active"); genPop("sliit"); });
+      $("pSkew").addEventListener("click", () => { $("pSkew").classList.add("active"); $("pSLIIT").classList.remove("active"); genPop("skew"); });
+
+      // ---- Lab 2: Variable & Scale Sandbox ----
+      const VARS = [
+        { name: "Hair Color", type: "Qualitative (Categorical)", sub: "Nominal", scale: "Nominal", why: "Categories (Black, Brown, Blonde) have no natural ranking or numeric order." },
+        { name: "Satisfaction Rating", type: "Qualitative (Categorical)", sub: "Ordinal", scale: "Ordinal", why: "Categories (Poor < Fair < Good < Excellent) have a clear order, but gaps between them are not equal numeric units." },
+        { name: "No. of Children", type: "Quantitative (Numerical)", sub: "Discrete", scale: "Ratio", why: "Counted in distinct integers (0, 1, 2, ...); 0 means no children and 4 is twice 2." },
+        { name: "Temperature (°C)", type: "Quantitative (Numerical)", sub: "Continuous", scale: "Interval", why: "Measured on a continuous range, but 0 °C is an arbitrary reference (freezing point of water), not total absence of heat." },
+        { name: "Student Weight (kg)", type: "Quantitative (Numerical)", sub: "Continuous", scale: "Ratio", why: "Can take any value in a range (e.g. 61.4 kg) and has a true zero (0 kg = no mass), so ratios are meaningful." },
+        { name: "Marks for Statistics", type: "Quantitative (Numerical)", sub: "Discrete / Continuous", scale: "Ratio", why: "0 marks means no correct answers; 80 marks is genuinely twice 40 marks." },
+        { name: "Highest Qualification", type: "Qualitative (Categorical)", sub: "Ordinal", scale: "Ordinal", why: "Education levels (O/L < A/L < BSc < MSc < PhD) follow a natural hierarchy." },
+        { name: "Accidents per Hour", type: "Quantitative (Numerical)", sub: "Discrete", scale: "Ratio", why: "Countable whole numbers (0, 1, 2, ...) with a meaningful zero." }
+      ];
+
+      const chipBox = $("varChips");
+      function selectVar(idx) {
+        const v = VARS[idx];
+        [...chipBox.children].forEach((b, i) => b.classList.toggle("active", i === idx));
+        $("varDetail").innerHTML = `
+          <strong>${v.name}</strong> &nbsp;
+          <span class="badge ok">${v.type}</span> &nbsp;
+          <span class="badge muted">Subtype: ${v.sub}</span> &nbsp;
+          <span class="badge warn">Scale: ${v.scale}</span>
+          <div style="margin-top:6px;">${v.why}</div>
+        `;
+      }
+      VARS.forEach((v, i) => {
+        const b = document.createElement("button");
+        b.className = "preset-btn";
+        b.textContent = v.name;
+        b.addEventListener("click", () => selectVar(i));
+        chipBox.appendChild(b);
+      });
+
+      function updateScale() {
+        const c1 = parseFloat($("t1").value), c2 = parseFloat($("t2").value);
+        $("t1v").textContent = c1; $("t2v").textContent = c2;
+        const k1 = c1 + 273.15, k2 = c2 + 273.15;
+        $("scaleRead").innerHTML = `
+          <strong>Interval (°C):</strong> Difference = $${c2} - ${c1} = ${c2 - c1}^\\circ\\text{C}$ · Naive ratio = $\\frac{${c2}}{${c1}} = ${Stats.fmt(c2 / c1, 2)}\\times$ (<em>invalid!</em>)<br>
+          <strong>Ratio (Kelvin):</strong> $${Stats.fmt(k1, 2)}\\text{ K}$ vs $${Stats.fmt(k2, 2)}\\text{ K}$ · Difference = $${Stats.fmt(k2 - k1, 2)}\\text{ K}$ · True physical ratio = $\\frac{${Stats.fmt(k2, 2)}}{${Stats.fmt(k1, 2)}} = ${Stats.fmt(k2 / k1, 3)}\\times$ (<em>valid!</em>)
+        `;
+        renderMath($("scaleRead"));
+      }
+      $("t1").addEventListener("input", updateScale);
+      $("t2").addEventListener("input", updateScale);
+
+      genPop("sliit");
+      selectVar(0);
+      updateScale();
+      onRedraw(renderPop);
+    })();
+  </script>
+</body>
+</html>
+

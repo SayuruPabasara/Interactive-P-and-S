@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 04: Random Variables &amp; Discrete Distributions — IT2120</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">Lecture 04 · Discrete Probability</div>
+    <h1>Random Variables &amp; Discrete Distributions</h1>
+    <p>Build discrete PMFs and CDFs, verify $E(aX+b)$ and $\text{Var}(aX+b)$, explore Binomial probabilities, and visualize the Poisson approximation to the Binomial.</p>
+  </header>
+
+  <main>
+    <section class="card full">
+      <h2><span class="num">Key</span>Core Discrete Formulas</h2>
+      <div class="concept-grid">
+        <div class="formula-card">
+          <div class="fc-title">Expectation &amp; Variance</div>
+          <div class="fc-math">$E(X)=\sum x P(x),\quad V(X)=E(X^2)-[E(X)]^2$</div>
+          <div class="fc-note">Linear rules: $E(aX+b)=aE(X)+b$, $V(aX+b)=a^2V(X)$.</div>
+        </div>
+        <div class="formula-card ind">
+          <div class="fc-title">Binomial $X \sim \text{Bin}(n, p)$</div>
+          <div class="fc-math">$P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}$</div>
+          <div class="fc-note">$E(X)=np,\quad V(X)=np(1-p)$.</div>
+        </div>
+        <div class="formula-card">
+          <div class="fc-title">Poisson $X \sim \text{Pois}(\lambda)$</div>
+          <div class="fc-math">$P(X=k)=\dfrac{e^{-\lambda}\lambda^k}{k!}$</div>
+          <div class="fc-note">$E(X)=V(X)=\lambda$. Approximates $\text{Bin}(n,p)$ with $\lambda=np$ when $n>50, p<0.1$.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab 1: Discrete PMF / CDF & E(X), Var(X) -->
+    <section class="card full">
+      <h2><span class="num">1</span>Discrete PMF, CDF &amp; Linear Transform Explorer</h2>
+      <p class="hint">Edit the frequencies/weights for each outcome $x$ (auto-normalized so $\sum P(x) = 1$) and inspect $E(X)$, $\text{Var}(X)$, and $Y = aX + b$.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="pmfSmallpox">Smallpox Vaccine (200 Villagers)</button>
+        <button class="preset-btn" id="pmfCoins">Two Fair Coins (Heads Y)</button>
+        <button class="preset-btn" id="pmfDie">Fair Die (1–6)</button>
+      </div>
+      <div class="chips" id="pmfInputs"></div>
+      <div class="controls">
+        <label>Transform $a$ = <input id="trA" type="range" min="-3" max="4" step="0.5" value="1"><span class="val" id="trAv">1</span></label>
+        <label>$b$ = <input id="trB" type="range" min="-5" max="10" step="1" value="0"><span class="val" id="trBv">0</span></label>
+      </div>
+      <div class="dual-canvas">
+        <canvas id="cvPMF" height="250"></canvas>
+        <canvas id="cvCDF" height="250"></canvas>
+      </div>
+      <div class="stats-grid" id="pmfStats"></div>
+      <div class="readout" id="pmfRead"></div>
+    </section>
+
+    <!-- Lab 2: Binomial Explorer -->
+    <section class="card full">
+      <h2><span class="num">2</span>Binomial Distribution Playground — $X \sim \text{Bin}(n, p)$</h2>
+      <p class="hint">Slide $n$ and $p$, and highlight an exact interval $P(k_1 \le X \le k_2)$.</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="binSeeds">50 Seeds (p = 0.4, 16 ≤ X ≤ 29)</button>
+        <button class="preset-btn" id="binScrews">10 Defective Screws (p = 0.01, X ≤ 3)</button>
+        <button class="preset-btn" id="binSym">Fair Coins (n = 20, p = 0.5)</button>
+      </div>
+      <div class="controls">
+        <label>$n$ = <input id="bN" type="range" min="2" max="60" step="1" value="50"><span class="val" id="bNv">50</span></label>
+        <label>$p$ = <input id="bP" type="range" min="0.01" max="0.99" step="0.01" value="0.40"><span class="val" id="bPv">0.40</span></label>
+        <label>$k_1$ = <input id="bK1" type="range" min="0" max="50" step="1" value="16"><span class="val" id="bK1v">16</span></label>
+        <label>$k_2$ = <input id="bK2" type="range" min="0" max="50" step="1" value="29"><span class="val" id="bK2v">29</span></label>
+      </div>
+      <canvas id="cvBin" height="260"></canvas>
+      <div class="readout ind" id="binRead"></div>
+    </section>
+
+    <!-- Lab 3: Poisson & Binomial-to-Poisson Approximation -->
+    <section class="card full">
+      <h2><span class="num">3</span>Poisson &amp; Binomial-to-Poisson Approximation</h2>
+      <p class="hint">Compare exact $\text{Bin}(n, p)$ bars (teal) with $\text{Poisson}(\lambda = np)$ markers (indigo). Notice how closely they match when $n > 50$ and $p < 0.1$!</p>
+      <div class="presets">
+        <span class="presets-label">Slide Presets:</span>
+        <button class="preset-btn active" id="pDrug">Drug Reaction (n = 2000, p = 0.001, λ = 2)</button>
+        <button class="preset-btn" id="pTypo">Book Typos (λ = 0.5, X ≥ 1)</button>
+        <button class="preset-btn" id="pPoor">Poor Approx (n = 10, p = 0.4, λ = 4)</button>
+      </div>
+      <div class="controls">
+        <label>$n$ = <input id="poN" type="range" min="5" max="2000" step="5" value="2000"><span class="val" id="poNv">2000</span></label>
+        <label>$p$ = <input id="poP" type="range" min="0.0005" max="0.5" step="0.0005" value="0.001"><span class="val" id="poPv">0.001</span></label>
+        <label>Evaluate $k$ = <input id="poK" type="range" min="0" max="15" step="1" value="3"><span class="val" id="poKv">3</span></label>
+      </div>
+      <canvas id="cvPois" height="260"></canvas>
+      <div class="readout" id="poisRead"></div>
+    </section>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+
+      // ---- Lab 1: Discrete PMF / CDF ----
+      let pmfItems = [
+        { x: 0, w: 16 }, { x: 1, w: 30 }, { x: 2, w: 58 },
+        { x: 3, w: 51 }, { x: 4, w: 38 }, { x: 5, w: 7 }
+      ];
+      const pPMF = new Plot($("cvPMF"));
+      const pCDF = new Plot($("cvCDF"));
+
+      function buildPMFInputs() {
+        const box = $("pmfInputs");
+        box.innerHTML = "";
+        pmfItems.forEach((it, idx) => {
+          const wrap = document.createElement("label");
+          wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;font-size:13px;background:var(--surface-alt);padding:4px 8px;border-radius:7px;border:1px solid var(--line);";
+          wrap.innerHTML = `<b>x=${it.x}</b>:`;
+          const inp = document.createElement("input");
+          inp.type = "number"; inp.min = "0"; inp.step = "any"; inp.value = it.w;
+          inp.style.width = "58px";
+          inp.addEventListener("input", () => {
+            const v = parseFloat(inp.value);
+            if (isFinite(v) && v >= 0) { pmfItems[idx].w = v; drawPMF(); }
+          });
+          wrap.appendChild(inp);
+          box.appendChild(wrap);
+        });
+      }
+
+      function drawPMF() {
+        const tot = pmfItems.reduce((a, b) => a + b.w, 0) || 1;
+        const probs = pmfItems.map(it => ({ x: it.x, p: it.w / tot }));
+        const ex = probs.reduce((a, it) => a + it.x * it.p, 0);
+        const ex2 = probs.reduce((a, it) => a + it.x * it.x * it.p, 0);
+        const vx = Math.max(0, ex2 - ex * ex);
+        const sdx = Math.sqrt(vx);
+        const a = parseFloat($("trA").value), b = parseFloat($("trB").value);
+        $("trAv").textContent = a; $("trBv").textContent = b;
+
+        const xs = probs.map(it => it.x);
+        const xmin = Math.min(...xs) - 0.8, xmax = Math.max(...xs) + 0.8;
+        const pmax = Math.max(...probs.map(it => it.p), 0.1) * 1.25;
+
+        const col = pPMF.setup(xmin, xmax, 0, pmax);
+        pPMF.axes(xs, plotRange(0, pmax, Math.max(0.05, Math.ceil((pmax / 4) * 20) / 20)), "x", "P(X = x)", { xfmt: v => String(v), yfmt: v => Stats.fmt(v, 2) });
+        pPMF.clip();
+        probs.forEach(it => {
+          pPMF.rect(it.x - 0.3, 0, it.x + 0.3, it.p, col.acc + "cc", col.acc, 1.5);
+          pPMF.label(it.x, it.p, Stats.fmt(it.p, 3), { dy: -6, color: col.ink2, font: "700 10.5px Inter, sans-serif" });
+        });
+        pPMF.line(ex, 0, ex, pmax, col.ind, 2, [5, 4]);
+        pPMF.label(ex, pmax * 0.92, `E(X)=${Stats.fmt(ex, 2)}`, { color: col.ind, dx: 6, align: "left" });
+        pPMF.unclip();
+
+        // CDF step plot
+        const col2 = pCDF.setup(xmin, xmax, 0, 1.12);
+        pCDF.axes(xs, [0, 0.25, 0.5, 0.75, 1], "x", "CDF F(x) = P(X ≤ x)", { xfmt: v => String(v), yfmt: v => Stats.fmt(v, 2) });
+        pCDF.clip();
+        let cum = 0;
+        pCDF.line(xmin, 0, probs[0].x, 0, col2.ind, 2.2);
+        probs.forEach((it, idx) => {
+          const prev = cum;
+          cum += it.p;
+          const nextX = idx < probs.length - 1 ? probs[idx + 1].x : xmax;
+          pCDF.line(it.x, prev, it.x, cum, col2.line, 1.2, [3, 3]);
+          pCDF.line(it.x, cum, nextX, cum, col2.ind, 2.4);
+          pCDF.dot(it.x, cum, 4.5, col2.ind, true);
+        });
+        pCDF.unclip();
+
+        $("pmfStats").innerHTML = `
+          <div class="stat-tile"><div class="st-l">E(X)</div><div class="st-v">${Stats.fmt(ex, 3)}</div><div class="st-s">Expected value</div></div>
+          <div class="stat-tile"><div class="st-l">Var(X)</div><div class="st-v">${Stats.fmt(vx, 3)}</div><div class="st-s">SD = ${Stats.fmt(sdx, 3)}</div></div>
+          <div class="stat-tile ind"><div class="st-l">E(${a}X + ${b})</div><div class="st-v">${Stats.fmt(a * ex + b, 3)}</div><div class="st-s">a·E(X) + b</div></div>
+          <div class="stat-tile ind"><div class="st-l">Var(${a}X + ${b})</div><div class="st-v">${Stats.fmt(a * a * vx, 3)}</div><div class="st-s">a²·Var(X) (b drops out!)</div></div>
+        `;
+        $("pmfRead").innerHTML = `Total weight = <b>${Stats.fmt(tot, 2)}</b> · $\\sum P(X=x) = \\mathbf{1.000}$ · $E(X^2) = ${Stats.fmt(ex2, 3)}$ · $\\text{Var}(X) = ${Stats.fmt(ex2, 3)} - (${Stats.fmt(ex, 3)})^2 = \\mathbf{${Stats.fmt(vx, 3)}}$.`;
+        renderMath($("pmfRead"));
+      }
+
+      function setPMF(arr, id) {
+        ["pmfSmallpox", "pmfCoins", "pmfDie"].forEach(k => $(k).classList.toggle("active", k === id));
+        pmfItems = arr.map(o => ({ ...o }));
+        buildPMFInputs();
+        drawPMF();
+      }
+      $("pmfSmallpox").addEventListener("click", () => setPMF([{x:0,w:16},{x:1,w:30},{x:2,w:58},{x:3,w:51},{x:4,w:38},{x:5,w:7}], "pmfSmallpox"));
+      $("pmfCoins").addEventListener("click", () => setPMF([{x:0,w:1},{x:1,w:2},{x:2,w:1}], "pmfCoins"));
+      $("pmfDie").addEventListener("click", () => setPMF([{x:1,w:1},{x:2,w:1},{x:3,w:1},{x:4,w:1},{x:5,w:1},{x:6,w:1}], "pmfDie"));
+      $("trA").addEventListener("input", drawPMF);
+      $("trB").addEventListener("input", drawPMF);
+
+      // ---- Lab 2: Binomial Explorer ----
+      const pBin = new Plot($("cvBin"));
+      function drawBin() {
+        const n = parseInt($("bN").value, 10);
+        const p = parseFloat($("bP").value);
+        $("bK1").max = n; $("bK2").max = n;
+        let k1 = Math.min(n, parseInt($("bK1").value, 10));
+        let k2 = Math.min(n, parseInt($("bK2").value, 10));
+        if (k1 > k2) { k2 = k1; $("bK2").value = k2; }
+        $("bNv").textContent = n; $("bPv").textContent = p.toFixed(2);
+        $("bK1v").textContent = k1; $("bK2v").textContent = k2;
+
+        const mu = n * p, sd = Math.sqrt(n * p * (1 - p));
+        const probs = [];
+        let pmax = 0, pRange = 0;
+        for (let k = 0; k <= n; k++) {
+          const pk = Stats.binomPMF(k, n, p);
+          probs.push(pk);
+          if (pk > pmax) pmax = pk;
+          if (k >= k1 && k <= k2) pRange += pk;
+        }
+        const col = pBin.setup(-0.8, n + 0.8, 0, pmax * 1.18);
+        const step = Math.max(1, Math.ceil(n / 12));
+        pBin.axes(plotRange(0, n, step), plotRange(0, pmax * 1.15, Math.max(0.02, Math.ceil((pmax / 4) * 50) / 50)), "k (successes)", "P(X = k)", { xfmt: v => String(v), yfmt: v => Stats.fmt(v, 3) });
+        pBin.clip();
+        for (let k = 0; k <= n; k++) {
+          const inR = k >= k1 && k <= k2;
+          pBin.rect(k - 0.36, 0, k + 0.36, probs[k], inR ? col.acc : col.line + "88", inR ? col.acc : col.line, 1);
+        }
+        pBin.unclip();
+
+        $("binRead").innerHTML = `
+          $X \\sim \\text{Bin}(${n}, ${p.toFixed(2)})$ · $E(X) = np = \\mathbf{${Stats.fmt(mu, 2)}}$ · $\\text{SD} = \\sqrt{np(1-p)} = \\mathbf{${Stats.fmt(sd, 3)}}$<br>
+          <strong>Highlighted Probability:</strong> $P(${k1} \\le X \\le ${k2}) = \\mathbf{${Stats.fmt(pRange, 5)}}$ (${(pRange * 100).toFixed(2)}%)
+        `;
+        renderMath($("binRead"));
+      }
+      function setBin(n, p, k1, k2, id) {
+        ["binSeeds", "binScrews", "binSym"].forEach(k => $(k).classList.toggle("active", k === id));
+        $("bN").value = n; $("bP").value = p; $("bK1").max = n; $("bK2").max = n; $("bK1").value = k1; $("bK2").value = k2;
+        drawBin();
+      }
+      ["bN", "bP", "bK1", "bK2"].forEach(id => $(id).addEventListener("input", drawBin));
+      $("binSeeds").addEventListener("click", () => setBin(50, 0.40, 16, 29, "binSeeds"));
+      $("binScrews").addEventListener("click", () => setBin(10, 0.01, 0, 3, "binScrews"));
+      $("binSym").addEventListener("click", () => setBin(20, 0.50, 8, 12, "binSym"));
+
+      // ---- Lab 3: Poisson Approximation ----
+      const pPois = new Plot($("cvPois"));
+      function drawPois() {
+        const n = parseInt($("poN").value, 10);
+        const p = parseFloat($("poP").value);
+        const lam = n * p;
+        const kEval = parseInt($("poK").value, 10);
+        $("poNv").textContent = n; $("poPv").textContent = p.toFixed(4); $("poKv").textContent = kEval;
+
+        const maxK = Math.min(n, Math.max(12, Math.ceil(lam + 4 * Math.sqrt(Math.max(1, lam)))));
+        const bVals = [], pVals = [];
+        let ymax = 0;
+        for (let k = 0; k <= maxK; k++) {
+          const bp = Stats.binomPMF(k, n, p);
+          const pp = Stats.poisPMF(k, lam);
+          bVals.push(bp); pVals.push(pp);
+          ymax = Math.max(ymax, bp, pp);
+        }
+        const col = pPois.setup(-0.7, maxK + 0.7, 0, ymax * 1.18);
+        const step = Math.max(1, Math.ceil(maxK / 12));
+        pPois.axes(plotRange(0, maxK, step), plotRange(0, ymax * 1.15, Math.max(0.05, Math.ceil((ymax / 4) * 20) / 20)), "k", "Probability", { xfmt: v => String(v), yfmt: v => Stats.fmt(v, 2) });
+        pPois.clip();
+        for (let k = 0; k <= maxK; k++) {
+          pPois.rect(k - 0.34, 0, k + 0.34, bVals[k], k === kEval ? col.acc : col.acc + "66", col.acc, 1.2);
+          pPois.dot(k, pVals[k], 5, col.ind, true);
+          if (k > 0) pPois.line(k - 1, pVals[k - 1], k, pVals[k], col.ind, 1.8);
+        }
+        pPois.unclip();
+
+        const bExact = Stats.binomPMF(kEval, n, p);
+        const pApprox = Stats.poisPMF(kEval, lam);
+        const pGt = 1 - Stats.poisCDF(kEval - 1, lam);
+        const good = n > 50 && p < 0.1;
+        $("poisRead").innerHTML = `
+          $\\lambda = np = \\mathbf{${Stats.fmt(lam, 3)}}$ &nbsp; ${good ? '<span class="badge ok">Rule satisfied (n > 50 &amp; p < 0.1)</span>' : '<span class="badge warn">Outside rule (n > 50, p < 0.1)</span>'}<br>
+          At $k = ${kEval}$: Exact $\\text{Bin}(${n}, ${p.toFixed(4)})$ = <b>${Stats.fmt(bExact, 5)}</b> · Poisson($\\lambda=${Stats.fmt(lam, 2)}$) = <b>${Stats.fmt(pApprox, 5)}</b> · $P_{\\text{Pois}}(X \\ge ${kEval}) = \\mathbf{${Stats.fmt(pGt, 5)}}$
+        `;
+        renderMath($("poisRead"));
+      }
+      function setPois(n, p, k, id) {
+        ["pDrug", "pTypo", "pPoor"].forEach(m => $(m).classList.toggle("active", m === id));
+        $("poN").value = n; $("poP").value = p; $("poK").value = k;
+        drawPois();
+      }
+      ["poN", "poP", "poK"].forEach(id => $(id).addEventListener("input", drawPois));
+      $("pDrug").addEventListener("click", () => setPois(2000, 0.001, 3, "pDrug"));
+      $("pTypo").addEventListener("click", () => setPois(500, 0.001, 1, "pTypo"));
+      $("pPoor").addEventListener("click", () => setPois(10, 0.4, 4, "pPoor"));
+
+      buildPMFInputs();
+      drawPMF();
+      drawBin();
+      drawPois();
+      onRedraw(() => { drawPMF(); drawBin(); drawPois(); });
+    })();
+  </script>
+</body>
+</html>
+
