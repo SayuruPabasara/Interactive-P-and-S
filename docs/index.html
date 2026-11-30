@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT2120 — Interactive Probability &amp; Statistics</title>
+  <link rel="stylesheet" href="assets/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <div class="kicker">SLIIT · IT2120 Probability &amp; Statistics · Self-Study &amp; Exam Prep</div>
+    <h1>Interactive Probability &amp; Statistics</h1>
+    <p>Move sliders, run live Monte Carlo simulations, edit datasets, and explore worked examples from all 12 IT2120 lectures. Zero setup, works completely offline.</p>
+  </header>
+
+  <main>
+    <div class="hub-grid" id="hubGrid"></div>
+  </main>
+
+  <script src="assets/katex/katex.min.js"></script>
+  <script src="assets/katex/auto-render.min.js"></script>
+  <script src="assets/stats.js"></script>
+  <script src="assets/plot.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    const CARDS = [
+      {
+        num: "01", file: "lecture-01.html", labs: "2 Interactive Labs",
+        title: "Introduction to Statistics",
+        desc: "Draw live samples from a population to contrast parameters ($\\mu, \\sigma^2$) with statistics ($\\bar{x}, s^2$), and explore variable types & measurement scales.",
+        tags: ["Population vs Sample", "Variables", "Scales", "Census"]
+      },
+      {
+        num: "02", file: "lecture-02.html", labs: "2 Interactive Labs",
+        title: "Descriptive Statistics",
+        desc: "Tune histogram class widths, edit datasets live, inspect 5-number summaries, box plots, $1.5\\,\\text{IQR}$ outlier fences, mean vs. median, SD, and CV.",
+        tags: ["Histogram", "Box Plot", "Outliers", "Mean/Median/SD"]
+      },
+      {
+        num: "03", file: "lecture-03.html", labs: "3 Interactive Labs",
+        title: "Probability",
+        desc: "Explore interactive Venn diagrams, two-dice conditional sample spaces, independence checks, Total Probability, and Bayes' Theorem.",
+        tags: ["Venn Diagram", "Conditional $P(A|B)$", "Bayes' Theorem"]
+      },
+      {
+        num: "04", file: "lecture-04.html", labs: "3 Interactive Labs",
+        title: "Random Variables & Discrete Distributions",
+        desc: "Build discrete PMFs/CDFs with $E(X)$ & $\\text{Var}(X)$, explore Binomial probabilities, and watch $\\text{Bin}(n,p)$ converge to $\\text{Poisson}(\\lambda=np)$.",
+        tags: ["PMF / CDF", "Binomial", "Poisson", "Approximation"]
+      },
+      {
+        num: "05", file: "lecture-05.html", labs: "3 Interactive Labs",
+        title: "Continuous Probability Distributions",
+        desc: "Shade areas under Uniform & Exponential PDFs, mirror Normal $X$ with Standard Normal $Z$, and toggle $\\pm 0.5$ continuity corrections.",
+        tags: ["Uniform", "Exponential", "Normal $Z$", "Continuity Correction"]
+      },
+      {
+        num: "06", file: "lecture-06.html", labs: "2 Interactive Labs",
+        title: "Sampling Distributions & CLT",
+        desc: "Animate the Central Limit Theorem from Uniform, Skewed, or Bimodal populations and watch standard error $\\sigma/\\sqrt{n}$ shrink as $n$ grows.",
+        tags: ["CLT Simulator", "Standard Error", "SRS", "$\\bar{X}$ Distribution"]
+      },
+      {
+        num: "07", file: "lecture-07.html", labs: "2 Interactive Labs",
+        title: "Statistical Inference (Hypothesis Testing)",
+        desc: "Run one- and two-tailed Z-tests with shaded rejection regions & p-values, and visualize the trade-off between Type I ($\\alpha$) and Type II ($\\beta$) errors.",
+        tags: ["Z-Test", "Rejection Region", "P-Value", "Type I & II Errors"]
+      },
+      {
+        num: "08", file: "lecture-08.html", labs: "2 Interactive Labs",
+        title: "Confidence Intervals",
+        desc: "Simulate 100 repeated confidence intervals to see the true $(1-\\alpha)\\%$ capture rate in action, and explore how $n$, $\\sigma$, and $1-\\alpha$ shape interval width.",
+        tags: ["Capture-Rate Sim", "Margin of Error", "90/95/99% CI"]
+      },
+      {
+        num: "09", file: "lecture-09.html", labs: "2 Interactive Labs",
+        title: "Chi-Squared Tests",
+        desc: "Edit contingency tables for Test of Association and category counts for Goodness-of-Fit with automatic $E_{ij} \\ge 5$ checks and $\\chi^2$ tail shading.",
+        tags: ["Association Test", "Goodness of Fit", "Expected Counts"]
+      },
+      {
+        num: "10", file: "lecture-10.html", labs: "2 Interactive Labs",
+        title: "Regression Analysis (Part 1: SLR)",
+        desc: "Click & drag scatter points to see Pearson $r$, OLS line $\\hat{y}=\\hat{\\alpha}+\\hat{\\beta}x$, squared residuals, $R^2$, and the full ANOVA table update live.",
+        tags: ["Scatter & OLS", "Pearson $r$", "ANOVA Table", "Outliers"]
+      },
+      {
+        num: "11", file: "lecture-11.html", labs: "2 Interactive Labs",
+        title: "Regression Analysis (Part 2: MLR)",
+        desc: "Toggle predictors (including pure noise!) to see why $R^2$ always climbs while Adjusted $R^2$ penalizes overfitting, plus residual & multicollinearity diagnostics.",
+        tags: ["Multiple Regression", "$R^2$ vs Adj $R^2$", "P-Values", "Assumptions"]
+      },
+      {
+        num: "12", file: "lecture-12.html", labs: "2 Interactive Labs",
+        title: "Time Series Analysis",
+        desc: "Mix Trend, Seasonality, Cyclical, and Irregular components, decompose any series, and contrast Additive vs. Multiplicative models.",
+        tags: ["Decomposition", "Additive Model", "Multiplicative Model"]
+      }
+    ];
+
+    const grid = document.getElementById("hubGrid");
+    grid.innerHTML = CARDS.map(c => `
+      <a class="lec-card" href="${c.file}">
+        <div>
+          <div class="lc-top">
+            <span class="lc-num">Lecture ${c.num}</span>
+            <span class="lc-labs">${c.labs}</span>
+          </div>
+          <h3>${c.title}</h3>
+          <p>${c.desc}</p>
+        </div>
+        <div class="lc-tags">${c.tags.map(t => `<span class="lc-tag">${t}</span>`).join("")}</div>
+      </a>
+    `).join("");
+  </script>
+</body>
+</html>
+
